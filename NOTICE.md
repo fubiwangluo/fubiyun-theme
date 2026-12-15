@@ -50,9 +50,12 @@ project's MIT license unless otherwise noted.
 
 ## ZJMF Compatibility
 
-Fubiyun is a theme/plugin suite for ZJMF (智简魔方). ZJMF itself, its official
-plugins, and its admin frontend are proprietary software and are not licensed
-under this repository's MIT license. The files under `public/fubiyun/` include a
-modified console shell intended to be used together with a licensed ZJMF
-installation. Ensure you have the necessary rights to use and distribute any
-ZJMF-derived files before publishing or redistributing this repository.
+Fubiyun is a theme/plugin suite for ZJMF (智简魔方 v10). According to the project
+author, the ZJMF v10 edition in use is the open-source edition, which permits
+commercial use and modification under its own license.
+
+ZJMF core files are not included in this repository. The files under
+`public/fubiyun/` include a modified console shell and the theme templates
+include ZJMF-compatible template/plugin code; these are intended to be used
+together with a ZJMF v10 installation. When redistributing or deploying,
+comply with the ZJMF license terms of the version you use.

@@ -18,10 +18,16 @@ class FubiConsole extends Plugin
         'title'       => 'Fubiyun 控制台配置',
         'description' => 'Fubiyun 管理控制台与官网主题的板块开关、SEO、首页轮播图配置（fubi_ 表）',
         'author'      => 'Fubiyun',
-        'version'     => '1.1.0',
+        'version'     => '1.2.0',
     ];
 
     public function install()
+    {
+        FubiConsoleLogic::installTables();
+        return true;
+    }
+
+    public function upgrade()
     {
         FubiConsoleLogic::installTables();
         return true;

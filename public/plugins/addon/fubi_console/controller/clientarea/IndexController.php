@@ -16,6 +16,7 @@ class IndexController
     public function getConfig()
     {
         $logic = new FubiConsoleLogic();
+        $logic->ensureDefaults();
         return json([
             'status' => 200,
             'msg'    => 'success',
@@ -31,6 +32,7 @@ class IndexController
     public function getCarousel()
     {
         $logic = new FubiConsoleLogic();
+        $logic->ensureDefaults();
         $list = array_map(function ($item) {
             return [
                 'id'    => (int) $item['id'],
@@ -57,6 +59,7 @@ class IndexController
     public function getNotice()
     {
         $logic = new FubiConsoleLogic();
+        $logic->ensureDefaults();
         return json([
             'status' => 200,
             'msg'    => 'success',
@@ -72,6 +75,7 @@ class IndexController
     public function getGrid()
     {
         $logic = new FubiConsoleLogic();
+        $logic->ensureDefaults();
         $list = array_map(function ($item) {
             return [
                 'slot' => (int) $item['slot'],
@@ -98,6 +102,7 @@ class IndexController
     public function getSiteSettings()
     {
         $logic = new FubiConsoleLogic();
+        $logic->ensureDefaults();
         return json([
             'status' => 200,
             'msg'    => 'success',
@@ -113,6 +118,7 @@ class IndexController
     public function getHonors()
     {
         $logic = new FubiConsoleLogic();
+        $logic->ensureDefaults();
         $list = array_map(function ($item) {
             return [
                 'id'    => (int) $item['id'],

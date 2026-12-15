@@ -12,12 +12,35 @@ class FubiConsoleLogic
     public static function defaultGrid(): array
     {
         return [
-            ['slot' => 1, 'title' => '百站公益', 'subtitle' => '免费建站扶持计划', 'url' => '/', 'icon' => '', 'theme' => 'pink', 'show' => 1],
-            ['slot' => 2, 'title' => '推介计划', 'subtitle' => '推荐好友赚取奖励', 'url' => '/', 'icon' => '', 'theme' => 'blue', 'show' => 1],
-            ['slot' => 3, 'title' => '代理加盟', 'subtitle' => '申请成为区域代理', 'url' => '/', 'icon' => '', 'theme' => 'violet', 'show' => 1],
-            ['slot' => 4, 'title' => '宝塔面板', 'subtitle' => '服务器管理面板', 'url' => 'https://www.bt.cn/', 'icon' => '', 'theme' => 'cyan', 'show' => 1],
-            ['slot' => 5, 'title' => '广告位 1', 'subtitle' => '占位广告位，可在控制台替换', 'url' => '', 'icon' => '', 'theme' => 'orange', 'show' => 1],
-            ['slot' => 6, 'title' => '广告位 2', 'subtitle' => '占位广告位，可在控制台替换', 'url' => '', 'icon' => '', 'theme' => 'rose', 'show' => 1],
+            ['slot' => 1, 'title' => '百站公益', 'subtitle' => '免费建站扶持计划', 'url' => '/', 'icon' => '/web/fubiyun/assets/grid-icons/gongyi.svg', 'theme' => 'pink', 'show' => 1],
+            ['slot' => 2, 'title' => '推介计划', 'subtitle' => '推荐好友赚取奖励', 'url' => '/', 'icon' => '/web/fubiyun/assets/grid-icons/tuiguang.svg', 'theme' => 'blue', 'show' => 1],
+            ['slot' => 3, 'title' => '代理加盟', 'subtitle' => '申请成为区域代理', 'url' => '/', 'icon' => '/web/fubiyun/assets/grid-icons/daili.svg', 'theme' => 'violet', 'show' => 1],
+            ['slot' => 4, 'title' => '宝塔面板', 'subtitle' => '服务器管理面板', 'url' => 'https://www.bt.cn/', 'icon' => '/web/fubiyun/assets/grid-icons/baota.svg', 'theme' => 'cyan', 'show' => 1],
+            ['slot' => 5, 'title' => '代理IP', 'subtitle' => '全球独享 IP 资源', 'url' => '/', 'icon' => '/web/fubiyun/assets/grid-icons/proxyip.svg', 'theme' => 'orange', 'show' => 1],
+            ['slot' => 6, 'title' => '广告位 2', 'subtitle' => '占位广告位，可在控制台替换', 'url' => '', 'icon' => '/web/fubiyun/assets/grid-icons/ad.svg', 'theme' => 'rose', 'show' => 1],
+        ];
+    }
+
+    /** 首页轮播图默认清单（使用主题自带图片，部署后即可显示） */
+    public static function defaultCarousel(): array
+    {
+        return [
+            ['title' => '香港 CN2 精品线路', 'img' => '/web/fubiyun/assets/banner/banner-1.svg', 'img_mobile' => '', 'url' => '/cart/goodsList.htm', 'sort' => 1, 'show' => 1],
+            ['title' => '全球节点 稳定低延迟', 'img' => '/web/fubiyun/assets/banner/banner-2.svg', 'img_mobile' => '', 'url' => '/cart/goodsList.htm', 'sort' => 2, 'show' => 1],
+            ['title' => '全天候技术保障', 'img' => '/web/fubiyun/assets/banner/banner-3.svg', 'img_mobile' => '', 'url' => '/contact.html', 'sort' => 3, 'show' => 1],
+        ];
+    }
+
+    /** 官网顶部导航默认清单（theme=fubiyun / language=zh-cn） */
+    public static function defaultWebNav(): array
+    {
+        $now = time();
+        return [
+            ['theme' => 'fubiyun', 'language' => 'zh-cn', 'parent_id' => 0, 'name' => '首页', 'description' => '', 'file_address' => '/index.html', 'icon' => '', 'show' => 1, 'order' => 0, 'blank' => 0, 'create_time' => $now, 'update_time' => $now],
+            ['theme' => 'fubiyun', 'language' => 'zh-cn', 'parent_id' => 0, 'name' => '产品中心', 'description' => '', 'file_address' => '/cart/goodsList.htm', 'icon' => '', 'show' => 1, 'order' => 1, 'blank' => 0, 'create_time' => $now, 'update_time' => $now],
+            ['theme' => 'fubiyun', 'language' => 'zh-cn', 'parent_id' => 0, 'name' => '新闻动态', 'description' => '', 'file_address' => '/news.html', 'icon' => '', 'show' => 1, 'order' => 2, 'blank' => 0, 'create_time' => $now, 'update_time' => $now],
+            ['theme' => 'fubiyun', 'language' => 'zh-cn', 'parent_id' => 0, 'name' => '关于我们', 'description' => '', 'file_address' => '/about.html', 'icon' => '', 'show' => 1, 'order' => 3, 'blank' => 0, 'create_time' => $now, 'update_time' => $now],
+            ['theme' => 'fubiyun', 'language' => 'zh-cn', 'parent_id' => 0, 'name' => '联系我们', 'description' => '', 'file_address' => '/contact.html', 'icon' => '', 'show' => 1, 'order' => 4, 'blank' => 0, 'create_time' => $now, 'update_time' => $now],
         ];
     }
 
@@ -123,6 +146,115 @@ class FubiConsoleLogic
             foreach (self::defaultGrid() as $row) {
                 Db::table('fubi_home_grid')->insert(array_merge($row, ['update_time' => time()]));
             }
+        }
+
+        self::ensureThemeConfig();
+        (new self())->ensureDefaults();
+    }
+
+    /** 缺省基础数据补齐（幂等，可在插件升级或前台首次读取时自动执行） */
+    public function ensureDefaults(): void
+    {
+        try {
+            $now = time();
+            $carouselCount = Db::table('fubi_carousel')->where('img', '<>', '')->count();
+            if (!$carouselCount) {
+                foreach (self::defaultCarousel() as $row) {
+                    Db::table('fubi_carousel')->insert(array_merge($row, [
+                        'create_time' => $now,
+                        'update_time' => $now,
+                    ]));
+                }
+            }
+
+            $gridRows = Db::table('fubi_home_grid')->order('slot', 'asc')->select()->toArray();
+            if (!$gridRows) {
+                foreach (self::defaultGrid() as $row) {
+                    Db::table('fubi_home_grid')->insert(array_merge($row, ['update_time' => $now]));
+                }
+            } else {
+                $iconMap = [
+                    1 => '/web/fubiyun/assets/grid-icons/gongyi.svg',
+                    2 => '/web/fubiyun/assets/grid-icons/tuiguang.svg',
+                    3 => '/web/fubiyun/assets/grid-icons/daili.svg',
+                    4 => '/web/fubiyun/assets/grid-icons/baota.svg',
+                    5 => '/web/fubiyun/assets/grid-icons/proxyip.svg',
+                    6 => '/web/fubiyun/assets/grid-icons/ad.svg',
+                ];
+                $seenSlots = [];
+                foreach ($gridRows as $row) {
+                    $slot = (int) ($row['slot'] ?? 0);
+                    if ($slot >= 1 && $slot <= 6) {
+                        $seenSlots[$slot] = true;
+                    }
+                    if ($slot >= 1 && $slot <= 6 && trim((string) ($row['icon'] ?? '')) === '' && isset($iconMap[$slot])) {
+                        $update = ['icon' => $iconMap[$slot], 'update_time' => $now];
+                        /* 旧版默认占位项补齐为主题默认配置（仅当标题仍为旧默认时） */
+                        if ($slot === 5 && trim((string) ($row['title'] ?? '')) === '广告位 1') {
+                            $update['title'] = '代理IP';
+                            $update['subtitle'] = '全球独享 IP 资源';
+                            $update['url'] = '/';
+                        }
+                        Db::table('fubi_home_grid')->where('slot', $slot)->update($update);
+                    }
+                }
+                foreach (self::defaultGrid() as $row) {
+                    if (!isset($seenSlots[(int) $row['slot']])) {
+                        Db::table('fubi_home_grid')->insert(array_merge($row, ['update_time' => $now]));
+                    }
+                }
+            }
+
+            $navCount = Db::table('idcsmart_web_nav')
+                ->where('theme', 'fubiyun')
+                ->where('language', 'zh-cn')
+                ->count();
+            if (!$navCount) {
+                foreach (self::defaultWebNav() as $row) {
+                    Db::table('idcsmart_web_nav')->insert($row);
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+    }
+
+    /** 主题设置初始值：仅在为空或系统默认时切换到 fubiyun */
+    private static function ensureThemeConfig(): void
+    {
+        try {
+            $keys = ['web_theme', 'home_theme', 'clientarea_theme', 'cart_theme'];
+            $now = time();
+            $changed = false;
+            foreach ($keys as $key) {
+                $row = Db::table('idcsmart_configuration')->where('setting', $key)->find();
+                if (!$row) {
+                    Db::table('idcsmart_configuration')->insert([
+                        'setting' => $key,
+                        'value' => 'fubiyun',
+                        'description' => '',
+                        'create_time' => $now,
+                        'update_time' => $now,
+                    ]);
+                    $changed = true;
+                } else {
+                    $value = trim((string) $row['value']);
+                    if ($value === '' || $value === 'default') {
+                        Db::table('idcsmart_configuration')->where('setting', $key)->update([
+                            'value' => 'fubiyun',
+                            'update_time' => $now,
+                        ]);
+                        $changed = true;
+                    }
+                }
+            }
+            if ($changed) {
+                if (class_exists('\\app\\common\\logic\\CacheLogic')) {
+                    \app\common\logic\CacheLogic::clearConfigCache();
+                } else {
+                    idcsmart_cache('system_configuration_all', null);
+                }
+            }
+        } catch (\Throwable $e) {
         }
     }
 

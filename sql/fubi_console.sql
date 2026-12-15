@@ -75,11 +75,37 @@ INSERT INTO `fubi_home_notice` (`id`, `title`, `content`, `enabled`, `update_tim
 VALUES (1, '香港 CN2 节点升级完成', '香港 CN2 GIA 线路已完成扩容，晚高峰丢包率进一步降低。本次升级无感知，无需任何操作。', 1, UNIX_TIMESTAMP())
 ON DUPLICATE KEY UPDATE `id` = `id`;
 
+-- 默认首页轮播图
+INSERT INTO `fubi_carousel` (`title`, `img`, `img_mobile`, `url`, `sort`, `show`, `create_time`, `update_time`)
+SELECT * FROM (
+  SELECT '香港 CN2 精品线路' AS `title`, '/web/fubiyun/assets/banner/banner-1.svg' AS `img`, '' AS `img_mobile`, '/cart/goodsList.htm' AS `url`, 1 AS `sort`, 1 AS `show`, UNIX_TIMESTAMP() AS `create_time`, UNIX_TIMESTAMP() AS `update_time`
+  UNION ALL SELECT '全球节点 稳定低延迟', '/web/fubiyun/assets/banner/banner-2.svg', '', '/cart/goodsList.htm', 2, 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()
+  UNION ALL SELECT '全天候技术保障', '/web/fubiyun/assets/banner/banner-3.svg', '', '/contact.html', 3, 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()
+) t
+WHERE NOT EXISTS (SELECT 1 FROM `fubi_carousel`);
+
 -- 默认六宫格入口
 INSERT IGNORE INTO `fubi_home_grid` (`slot`, `title`, `subtitle`, `url`, `icon`, `theme`, `show`, `update_time`) VALUES
-(1, '百站公益', '免费建站扶持计划', '/', '', 'pink', 1, UNIX_TIMESTAMP()),
-(2, '推介计划', '推荐好友赚取奖励', '/', '', 'blue', 1, UNIX_TIMESTAMP()),
-(3, '代理加盟', '申请成为区域代理', '/', '', 'violet', 1, UNIX_TIMESTAMP()),
-(4, '宝塔面板', '服务器管理面板', 'https://www.bt.cn/', '', 'cyan', 1, UNIX_TIMESTAMP()),
-(5, '广告位 1', '占位广告位，可在控制台替换', '', '', 'orange', 1, UNIX_TIMESTAMP()),
-(6, '广告位 2', '占位广告位，可在控制台替换', '', '', 'rose', 1, UNIX_TIMESTAMP());
+(1, '百站公益', '免费建站扶持计划', '/', '/web/fubiyun/assets/grid-icons/gongyi.svg', 'pink', 1, UNIX_TIMESTAMP()),
+(2, '推介计划', '推荐好友赚取奖励', '/', '/web/fubiyun/assets/grid-icons/tuiguang.svg', 'blue', 1, UNIX_TIMESTAMP()),
+(3, '代理加盟', '申请成为区域代理', '/', '/web/fubiyun/assets/grid-icons/daili.svg', 'violet', 1, UNIX_TIMESTAMP()),
+(4, '宝塔面板', '服务器管理面板', 'https://www.bt.cn/', '/web/fubiyun/assets/grid-icons/baota.svg', 'cyan', 1, UNIX_TIMESTAMP()),
+(5, '代理IP', '全球独享 IP 资源', '/', '/web/fubiyun/assets/grid-icons/proxyip.svg', 'orange', 1, UNIX_TIMESTAMP()),
+(6, '广告位 2', '占位广告位，可在控制台替换', '', '/web/fubiyun/assets/grid-icons/ad.svg', 'rose', 1, UNIX_TIMESTAMP());
+
+-- 默认官网导航（仅当主题 fubiyun 尚无导航时写入）
+INSERT INTO `idcsmart_web_nav` (`theme`, `parent_id`, `name`, `description`, `file_address`, `icon`, `show`, `order`, `create_time`, `update_time`, `blank`, `language`)
+SELECT 'fubiyun', 0, '首页', '', '/index.html', '', 1, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), 0, 'zh-cn' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `idcsmart_web_nav` WHERE `theme`='fubiyun' AND `language`='zh-cn' AND `name`='首页');
+INSERT INTO `idcsmart_web_nav` (`theme`, `parent_id`, `name`, `description`, `file_address`, `icon`, `show`, `order`, `create_time`, `update_time`, `blank`, `language`)
+SELECT 'fubiyun', 0, '产品中心', '', '/cart/goodsList.htm', '', 1, 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), 0, 'zh-cn' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `idcsmart_web_nav` WHERE `theme`='fubiyun' AND `language`='zh-cn' AND `name`='产品中心');
+INSERT INTO `idcsmart_web_nav` (`theme`, `parent_id`, `name`, `description`, `file_address`, `icon`, `show`, `order`, `create_time`, `update_time`, `blank`, `language`)
+SELECT 'fubiyun', 0, '新闻动态', '', '/news.html', '', 1, 2, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), 0, 'zh-cn' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `idcsmart_web_nav` WHERE `theme`='fubiyun' AND `language`='zh-cn' AND `name`='新闻动态');
+INSERT INTO `idcsmart_web_nav` (`theme`, `parent_id`, `name`, `description`, `file_address`, `icon`, `show`, `order`, `create_time`, `update_time`, `blank`, `language`)
+SELECT 'fubiyun', 0, '关于我们', '', '/about.html', '', 1, 3, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), 0, 'zh-cn' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `idcsmart_web_nav` WHERE `theme`='fubiyun' AND `language`='zh-cn' AND `name`='关于我们');
+INSERT INTO `idcsmart_web_nav` (`theme`, `parent_id`, `name`, `description`, `file_address`, `icon`, `show`, `order`, `create_time`, `update_time`, `blank`, `language`)
+SELECT 'fubiyun', 0, '联系我们', '', '/contact.html', '', 1, 4, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), 0, 'zh-cn' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `idcsmart_web_nav` WHERE `theme`='fubiyun' AND `language`='zh-cn' AND `name`='联系我们');

@@ -120,7 +120,7 @@
 .fb-nj-masthead {
   position: relative;
   overflow: hidden;
-  padding: 128px 0 0;
+  padding: 24px 0 0;
   background: var(--jr-paper);
   border-bottom: 1.5px solid var(--jr-ink);
 }
@@ -624,7 +624,7 @@
 }
 @media (max-width: 750px) {
   .fb-nj-masthead {
-    padding-top: 106px;
+    padding-top: 16px;
   }
   .fb-nj-topline {
     font-size: 7px;
@@ -683,7 +683,7 @@
 .fb-aj-cover {
   position: relative;
   overflow: hidden;
-  padding: 128px 0 0;
+  padding: 24px 0 0;
   background: var(--jr-paper);
   border-bottom: 1.5px solid var(--jr-ink);
 }
@@ -1095,7 +1095,7 @@
 }
 @media (max-width: 750px) {
   .fb-aj-cover {
-    padding-top: 106px;
+    padding-top: 16px;
   }
   .fb-aj-topline {
     flex-wrap: wrap;
@@ -1147,7 +1147,7 @@
    ANNOUNCE · 公告页
    ========================================================================== */
 .fb-anj-head {
-  padding: 128px 0 0;
+  padding: 24px 0 0;
   background: var(--jr-paper);
   border-bottom: 1.5px solid var(--jr-ink);
 }
@@ -1412,7 +1412,7 @@
 }
 @media (max-width: 750px) {
   .fb-anj-head {
-    padding-top: 106px;
+    padding-top: 16px;
   }
   .fb-anj-topline {
     flex-wrap: wrap;
@@ -1459,7 +1459,7 @@
    CONTACT · 联系页
    ========================================================================== */
 .fb-cj-head {
-  padding: 128px 0 0;
+  padding: 24px 0 0;
   background: var(--jr-paper);
   border-bottom: 1.5px solid var(--jr-ink);
 }
@@ -1917,7 +1917,7 @@
 }
 @media (max-width: 750px) {
   .fb-cj-head {
-    padding-top: 106px;
+    padding-top: 16px;
   }
   .fb-cj-topline {
     flex-wrap: wrap;
@@ -2007,7 +2007,7 @@
   background: var(--jr-paper);
 }
 .fb-jd-head {
-  padding: 128px 0 34px;
+  padding: 24px 0 34px;
   border-bottom: 1.5px solid var(--jr-ink);
   background: var(--jr-paper);
 }
@@ -2255,7 +2255,7 @@
 }
 @media (max-width: 750px) {
   .fb-jd-head {
-    padding-top: 106px;
+    padding-top: 16px;
   }
   .fb-jd-topline {
     flex-wrap: wrap;

@@ -25,9 +25,9 @@ class FubiConsoleLogic
     public static function defaultCarousel(): array
     {
         return [
-            ['title' => '香港 CN2 精品线路', 'img' => '/web/fubiyun/assets/banner/banner-1.svg', 'img_mobile' => '', 'url' => '/cart/goodsList.htm', 'sort' => 1, 'show' => 1],
-            ['title' => '全球节点 稳定低延迟', 'img' => '/web/fubiyun/assets/banner/banner-2.svg', 'img_mobile' => '', 'url' => '/cart/goodsList.htm', 'sort' => 2, 'show' => 1],
-            ['title' => '全天候技术保障', 'img' => '/web/fubiyun/assets/banner/banner-3.svg', 'img_mobile' => '', 'url' => '/contact.html', 'sort' => 3, 'show' => 1],
+            ['title' => '国内外服务器 低至 9.9', 'img' => '/web/fubiyun/assets/banner/banner-1.png', 'img_mobile' => '', 'url' => '/cart/goodsList.htm', 'sort' => 1, 'show' => 1],
+            ['title' => '代理住宅 IP', 'img' => '/web/fubiyun/assets/banner/banner-2.png', 'img_mobile' => '', 'url' => '/cart/goodsList.htm', 'sort' => 2, 'show' => 1],
+            ['title' => '百站公益计划服务器', 'img' => '/web/fubiyun/assets/banner/banner-3.png', 'img_mobile' => '', 'url' => '/contact.html', 'sort' => 3, 'show' => 1],
         ];
     }
 
@@ -157,6 +157,27 @@ class FubiConsoleLogic
     {
         try {
             $now = time();
+            /* 兼容早期版本：把误用的 SVG 默认轮播图替换为真实 PNG 图 */
+            $legacyMap = [
+                '/web/fubiyun/assets/banner/banner-1.svg' => '/web/fubiyun/assets/banner/banner-1.png',
+                '/web/fubiyun/assets/banner/banner-2.svg' => '/web/fubiyun/assets/banner/banner-2.png',
+                '/web/fubiyun/assets/banner/banner-3.svg' => '/web/fubiyun/assets/banner/banner-3.png',
+            ];
+            $carouselRows = Db::table('fubi_carousel')->select()->toArray();
+            foreach ($carouselRows as $carouselRow) {
+                $update = [];
+                if (!empty($carouselRow['img']) && isset($legacyMap[$carouselRow['img']])) {
+                    $update['img'] = $legacyMap[$carouselRow['img']];
+                }
+                if (!empty($carouselRow['img_mobile']) && isset($legacyMap[$carouselRow['img_mobile']])) {
+                    $update['img_mobile'] = $legacyMap[$carouselRow['img_mobile']];
+                }
+                if ($update) {
+                    $update['update_time'] = $now;
+                    Db::table('fubi_carousel')->where('id', $carouselRow['id'])->update($update);
+                }
+            }
+
             $carouselCount = Db::table('fubi_carousel')->where('img', '<>', '')->count();
             if (!$carouselCount) {
                 foreach (self::defaultCarousel() as $row) {

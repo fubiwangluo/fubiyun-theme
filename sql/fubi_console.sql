@@ -78,9 +78,9 @@ ON DUPLICATE KEY UPDATE `id` = `id`;
 -- 默认首页轮播图
 INSERT INTO `fubi_carousel` (`title`, `img`, `img_mobile`, `url`, `sort`, `show`, `create_time`, `update_time`)
 SELECT * FROM (
-  SELECT '香港 CN2 精品线路' AS `title`, '/web/fubiyun/assets/banner/banner-1.svg' AS `img`, '' AS `img_mobile`, '/cart/goodsList.htm' AS `url`, 1 AS `sort`, 1 AS `show`, UNIX_TIMESTAMP() AS `create_time`, UNIX_TIMESTAMP() AS `update_time`
-  UNION ALL SELECT '全球节点 稳定低延迟', '/web/fubiyun/assets/banner/banner-2.svg', '', '/cart/goodsList.htm', 2, 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()
-  UNION ALL SELECT '全天候技术保障', '/web/fubiyun/assets/banner/banner-3.svg', '', '/contact.html', 3, 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()
+  SELECT '国内外服务器 低至 9.9' AS `title`, '/web/fubiyun/assets/banner/banner-1.png' AS `img`, '' AS `img_mobile`, '/cart/goodsList.htm' AS `url`, 1 AS `sort`, 1 AS `show`, UNIX_TIMESTAMP() AS `create_time`, UNIX_TIMESTAMP() AS `update_time`
+  UNION ALL SELECT '代理住宅 IP', '/web/fubiyun/assets/banner/banner-2.png', '', '/cart/goodsList.htm', 2, 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()
+  UNION ALL SELECT '百站公益计划服务器', '/web/fubiyun/assets/banner/banner-3.png', '', '/contact.html', 3, 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()
 ) t
 WHERE NOT EXISTS (SELECT 1 FROM `fubi_carousel`);
 

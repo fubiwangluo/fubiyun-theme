@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>首页公告弹窗 - Fubiyun 控制台</title>
+  <script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('fb-embed');</script>
+  <link rel="icon" href="/fubiyun/favicon.svg">
+  <style>
+    :root {
+      --primary: #1677ff;
+      --primary-deep: #095ff0;
+      --ink: #1c2330;
+      --muted: #667085;
+      --line: #e6eaf2;
+      --bg: #f4f6fb;
+      --card: #fff;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    .fb-embed .topbar { display: none !important; }
+    .fb-embed .wrap { margin-top: 0; max-width: none; padding: 12px 14px 20px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    button { font-family: inherit; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      height: 64px; padding: 0 24px;
+      background: rgba(255,255,255,.86); border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; }
+    .brand span { color: var(--muted); font-size: 13px; font-weight: 400; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .back {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: #fff; color: var(--ink);
+      font-size: 13px;
+    }
+    .back:hover { border-color: rgba(22,119,255,.4); color: var(--primary); }
+    .wrap { max-width: 860px; margin: 28px auto 60px; padding: 0 20px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(31,55,110,.05); padding: 24px; }
+    .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .head h1 { margin: 0; font-size: 20px; }
+    .head p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .form { display: flex; flex-direction: column; gap: 18px; margin-top: 20px; }
+    .field label { display: block; margin-bottom: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .field input[type=text], .field textarea {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px;
+      outline: none; font: inherit; font-size: 14px; background: #fff;
+    }
+    .field input[type=text]:focus, .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,119,255,.08); }
+    .field textarea { min-height: 180px; line-height: 1.7; resize: vertical; }
+    .switch {
+      display: inline-flex; align-items: center; gap: 9px; padding: 12px 14px;
+      border: 1px solid var(--line); border-radius: 10px; background: #f8faff;
+      font-size: 13px; cursor: pointer;
+    }
+    .switch input { width: 16px; height: 16px; accent-color: var(--primary); }
+    .actions { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 42px; padding: 0 20px; border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { border-color: rgba(22,119,255,.4); color: var(--primary); }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: var(--primary-deep); color: #fff; }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .hint { color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .toast {
+      position: fixed; left: 50%; bottom: 30px; z-index: 100;
+      max-width: 90vw; padding: 10px 16px; border-radius: 10px;
+      background: rgba(28,35,48,.92); color: #fff; font-size: 13px;
+      opacity: 0; pointer-events: none; transform: translate(-50%, 8px);
+      transition: .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: rgba(229,72,77,.95); }
+    .toast.success { background: rgba(18,155,110,.95); }
+    .loading { padding: 36px; color: var(--muted); font-size: 13px; text-align: center; }
+    @media (max-width: 560px) {
+      .topbar { padding: 0 14px; }
+      .wrap { padding: 0 12px; }
+      .card { padding: 16px; }
+      .head { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/fubiyun/favicon.svg" alt="">
+      Fubiyun 控制台 <span>/ 首页公告弹窗</span>
+    </div>
+    <div class="top-actions">
+      <a class="back" href="/fubiyun/">← 返回控制台</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div class="head">
+        <div>
+          <h1>首页公告弹窗</h1>
+          <p>用户进入官网首页时显示的弹窗公告。保存后刷新前台首页即可生效；用户勾选“今天不再提示”后当天不再显示。</p>
+        </div>
+      </div>
+
+      <div id="loading" class="loading">正在加载…</div>
+      <div id="panel" hidden>
+        <div class="form">
+          <label class="switch">
+            <input id="enabled" type="checkbox">
+            <span>启用首页公告弹窗</span>
+          </label>
+
+          <div class="field">
+            <label for="title">公告标题</label>
+            <input id="title" type="text" maxlength="200" placeholder="例如：香港 CN2 节点升级完成">
+          </div>
+
+          <div class="field">
+            <label for="content">公告正文</label>
+            <textarea id="content" placeholder="输入公告内容，支持换行"></textarea>
+          </div>
+
+          <div class="actions">
+            <button id="save" class="btn primary" type="button">保存公告</button>
+            <span class="hint">留空标题或关闭开关后，前台不再弹出。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      var apiBase = '';
+
+      function $(id) { return document.getElementById(id); }
+      function toast(msg, type) {
+        var el = $('toast');
+        el.textContent = msg;
+        el.className = 'toast show' + (type ? ' ' + type : '');
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(function () { el.className = 'toast'; }, 3200);
+      }
+      function adminToken() {
+        try {
+          var raw = localStorage.getItem('SOY_token');
+          if (!raw) return '';
+          var token = JSON.parse(raw);
+          return typeof token === 'string' ? token : '';
+        } catch (e) { return ''; }
+      }
+      function api(path, options) {
+        options = options || {};
+        var headers = { Accept: 'application/json' };
+        var token = adminToken();
+        if (token) headers.Authorization = 'Bearer ' + token;
+        if (options.body && typeof options.body === 'string') headers['Content-Type'] = 'application/json';
+        return fetch(apiBase + path, {
+          method: options.method || 'GET',
+          credentials: 'include',
+          cache: 'no-store',
+          headers: headers,
+          body: options.body
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) === 401 || Number(data.status) === 403) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) !== 200) throw new Error(data.msg || '请求失败');
+            return data;
+          });
+        });
+      }
+
+      function load() {
+        return api('/fubi_console/notice').then(function (res) {
+          var d = res.data || {};
+          $('title').value = d.title || '';
+          $('content').value = d.content || '';
+          $('enabled').checked = Number(d.enabled) === 1;
+          $('loading').hidden = true;
+          $('panel').hidden = false;
+        }).catch(function (err) {
+          $('loading').textContent = err.message || '加载失败';
+          toast(err.message || '加载失败', 'error');
+        });
+      }
+
+      function save() {
+        var btn = $('save');
+        var title = $('title').value.trim();
+        if (!title) {
+          toast('请填写公告标题', 'error');
+          $('title').focus();
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        api('/fubi_console/notice', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: title,
+            content: $('content').value,
+            enabled: $('enabled').checked ? 1 : 0
+          })
+        }).then(function () {
+          toast('首页公告已保存，前台刷新后生效', 'success');
+        }).catch(function (err) {
+          toast(err.message || '保存失败', 'error');
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '保存公告';
+        });
+      }
+
+      $('save').addEventListener('click', save);
+
+      fetch('bootstrap.php?format=json', { cache: 'no-store' })
+        .then(function (res) { return res.json(); })
+        .then(function (cfg) {
+          if (!cfg || !cfg.ok) throw new Error('系统未安装或配置读取失败');
+          apiBase = cfg.apiBase;
+          return load();
+        })
+        .catch(function (err) {
+          $('loading').textContent = err.message || '初始化失败';
+        });
+    })();
+  </script>
+</body>
+</html>

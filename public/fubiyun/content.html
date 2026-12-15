@@ -195,7 +195,6 @@
     <div class="tabs" role="tablist">
       <button class="tab is-active" type="button" data-kind="news">新闻管理</button>
       <button class="tab" type="button" data-kind="announcement">公告管理</button>
-      <button class="tab" type="button" data-kind="notice">首页公告弹窗</button>
     </div>
 
     <div class="layout" id="contentLayout">
@@ -266,27 +265,6 @@
       </section>
     </div>
 
-    <section class="card editor-card" id="homeNoticePanel" hidden>
-      <div class="editor-head">
-        <div>
-          <h2>首页公告弹窗</h2>
-          <span class="meta">保存后前台首页刷新生效；用户勾选“今天不再提示”后当天不再显示。</span>
-        </div>
-        <button id="saveHomeNotice" class="btn primary" type="button">保存公告</button>
-      </div>
-      <div class="form">
-        <label class="check" style="height:auto;padding:4px 0;"><input id="noticeEnabled" type="checkbox"> 启用首页公告弹窗</label>
-        <div class="field">
-          <label for="noticeTitle">标题</label>
-          <input id="noticeTitle" type="text" maxlength="200" placeholder="例如：香港 CN2 节点升级完成">
-        </div>
-        <div class="field">
-          <label for="noticeContent">正文</label>
-          <textarea id="noticeContent" rows="6" placeholder="输入公告内容，支持换行"></textarea>
-        </div>
-      </div>
-    </section>
-
   </main>
 
   <div id="toast" class="toast"></div>
@@ -296,7 +274,7 @@
       'use strict';
 
       var apiBase = '';
-      var initialTabMatch = location.search.match(/[?&]tab=(news|announcement|notice)(?:&|$)/);
+      var initialTabMatch = location.search.match(/[?&]tab=(news|announcement)(?:&|$)/);
       var initialKind = initialTabMatch ? initialTabMatch[1] : 'news';
       var state = { kind: initialKind, list: [], types: [], currentId: 0 };
 
@@ -360,7 +338,6 @@
         Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (tab) {
           tab.classList.toggle('is-active', tab.dataset.kind === state.kind);
         });
-        if (state.kind === 'notice') return;
         $('editorTitle').textContent = '新建' + kindLabel();
         $('coverField').style.display = state.kind === 'news' ? '' : 'none';
       }
@@ -531,51 +508,11 @@
         }).catch(function (err) { toast(err.message || '上传失败', 'error'); });
       }
 
-      function loadHomeNotice() {
-        $('noticeTitle').value = '';
-        $('noticeContent').value = '';
-        $('noticeEnabled').checked = true;
-        return api('/fubi_console/notice').then(function (res) {
-          var d = res.data || {};
-          $('noticeTitle').value = d.title || '';
-          $('noticeContent').value = d.content || '';
-          $('noticeEnabled').checked = Number(d.enabled) === 1;
-        }).catch(function (err) { toast(err.message || '公告加载失败', 'error'); });
-      }
-
-      function saveHomeNotice() {
-        var btn = $('saveHomeNotice');
-        btn.disabled = true;
-        btn.textContent = '保存中…';
-        api('/fubi_console/notice', {
-          method: 'POST',
-          body: JSON.stringify({
-            title: $('noticeTitle').value.trim(),
-            content: $('noticeContent').value,
-            enabled: $('noticeEnabled').checked ? 1 : 0
-          })
-        }).then(function () {
-          toast('首页公告已保存，前台刷新后生效', 'success');
-        }).catch(function (err) {
-          toast(err.message || '保存失败', 'error');
-        }).then(function () {
-          btn.disabled = false;
-          btn.textContent = '保存公告';
-        });
-      }
-
       function switchKind(kind) {
-        state.kind = kind;
+        state.kind = kind === 'announcement' ? 'announcement' : 'news';
         state.currentId = 0;
         renderTabs();
-        if (kind === 'notice') {
-          $('contentLayout').hidden = true;
-          $('homeNoticePanel').hidden = false;
-          loadHomeNotice();
-          return;
-        }
         $('contentLayout').hidden = false;
-        $('homeNoticePanel').hidden = true;
         $('filterType').value = '0';
         loadList().then(resetEditor).catch(function () {});
       }
@@ -600,7 +537,6 @@
       });
 
       $('saveBtn').addEventListener('click', save);
-      $('saveHomeNotice').addEventListener('click', saveHomeNotice);
       $('deleteBtn').addEventListener('click', removeItem);
       $('newBtn').addEventListener('click', resetEditor);
       $('addTypeBtn').addEventListener('click', addType);

@@ -2248,7 +2248,8 @@ $FB_METHOD = strtoupper(isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_ME
 $FB_ADMIN = null;
 $FB_PUBLIC = (
     ($FB_PATH === '/login' && ($FB_METHOD === 'GET' || $FB_METHOD === 'POST')) ||
-    ($FB_PATH === '/fubi_console/config' && $FB_METHOD === 'GET')
+    ($FB_PATH === '/fubi_console/config' && $FB_METHOD === 'GET') ||
+    ($FB_PATH === '/fubi_console/theme_info' && $FB_METHOD === 'GET')
 );
 
 if (!$FB_PUBLIC) {
@@ -2270,6 +2271,19 @@ try {
     /* ---- Fubiyun 控制台接口 ---- */
     if ($FB_PATH === '/fubi_console/config' && $FB_METHOD === 'GET') {
         fb_json(200, 'success', ['seo' => fb_seo_map()]);
+    }
+    if ($FB_PATH === '/fubi_console/theme_info' && $FB_METHOD === 'GET') {
+        fb_json(200, 'success', [
+            'name' => 'Fubiyun 管理控制台',
+            'theme' => 'Fubiyun',
+            'version' => '1.0.0',
+            'list' => [
+                ['id' => 4, 'title' => 'Fubiyun 主题 v1.0.0 正式发布', 'create_time' => strtotime('2026-12-15 10:00:00')],
+                ['id' => 3, 'title' => '新增默认导航、轮播图、六宫格与分类数据自动初始化', 'create_time' => strtotime('2026-12-15 09:30:00')],
+                ['id' => 2, 'title' => '独立控制台升级为直连数据库登录', 'create_time' => strtotime('2026-12-15 09:00:00')],
+                ['id' => 1, 'title' => '新闻与公告默认内容、分类筛选功能上线', 'create_time' => strtotime('2026-12-15 08:30:00')],
+            ],
+        ]);
     }
     if ($FB_PATH === '/fubi_console/seo' && $FB_METHOD === 'PUT') {
         fb_save_seo($FB_PARAMS);

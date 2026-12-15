@@ -63,7 +63,6 @@
         <header class="fb-lg-head">
           <a class="fb-lg-logo" href="/">
             <img v-if="commonData.auth_logo" :src="commonData.auth_logo" alt="" class="fb-lg-logo-img">
-            <span>{{ commonData.website_name }}</span>
           </a>
           <div class="fb-lg-right">
             <div class="lang-box">

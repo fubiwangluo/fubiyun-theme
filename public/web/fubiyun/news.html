@@ -22,10 +22,10 @@
         </div>
 
         <div class="fb-nj-nav">
-          <span>01 头条</span>
-          <span>02 最新</span>
-          <span>03 分类</span>
-          <span>04 订阅</span>
+          <a href="#fb-nj-feature">01 头条</a>
+          <a href="#fb-nj-cats">02 分类</a>
+          <a href="#fb-nj-latest">03 最新</a>
+          <a href="#fb-nj-subscribe">04 订阅</a>
         </div>
       </div>
     </section>
@@ -48,14 +48,22 @@
     <section class="fb-nj-body">
       <div class="fb-jr-wrap">
         <div id="fbNewsIndex" v-cloak>
+          <!-- 分类导航 -->
+          <nav class="fb-nj-catbar" v-if="types.length" aria-label="新闻分类">
+            <span class="fb-nj-catbar-label">分类频道</span>
+            <a class="fb-nj-catpill is-active" href="/news.html">全部</a>
+            <a class="fb-nj-catpill" v-for="t in types" :key="t.id" :href="'/news-classify.html?id=' + t.id + '&title=' + encodeURIComponent(t.name)">{{ t.name }}<em v-if="t.news_num">{{ t.news_num }}</em></a>
+            <a class="fb-nj-catbar-more" href="/news-classify.html">全部分类 →</a>
+          </nav>
+
           <!-- 头条 -->
-          <a class="fb-nj-feature" v-if="feature" :href="'/news-details.html?id=' + feature.id">
+          <a class="fb-nj-feature" id="fb-nj-feature" v-if="feature" :href="'/news-details.html?id=' + feature.id">
             <div class="fb-nj-cover" :class="{ 'is-empty': !feature.img }">
               <div class="img" v-if="feature.img" :style="{ backgroundImage: 'url(' + feature.img + ')' }"></div>
               <span class="issue">FEATURED / 01</span>
             </div>
             <div class="fb-nj-feature-copy">
-              <span class="cat">TOP STORY</span>
+              <span class="cat">{{ feature._type || 'TOP STORY' }}</span>
               <h2>{{ feature.title }}</h2>
               <p>{{ feature.excerpt || '点击阅读这篇资讯的完整内容。' }}</p>
               <div class="fb-nj-meta">
@@ -77,32 +85,11 @@
             </div>
           </div>
 
-          <!-- 最新 -->
-          <section class="fb-nj-section" v-if="list.length">
-            <div class="fb-jr-sec-head">
-              <div>
-                <span class="label">02 / LATEST</span>
-                <h2>最新发布</h2>
-              </div>
-              <a class="more" href="/news-classify.html">全部资讯 →</a>
-            </div>
-            <div class="fb-nj-latest">
-              <a class="fb-nj-card" v-for="item in list" :key="item.id" :href="'/news-details.html?id=' + item.id">
-                <div class="thumb"><div v-if="item.img" :style="{ backgroundImage: 'url(' + item.img + ')' }"></div></div>
-                <div class="body">
-                  <span class="cat">LATEST</span>
-                  <h3>{{ item.title }}</h3>
-                  <time>{{ time(item.create_time) }}</time>
-                </div>
-              </a>
-            </div>
-          </section>
-
           <!-- 分类 -->
-          <section class="fb-nj-section" v-if="sections.length">
+          <section class="fb-nj-section" id="fb-nj-cats" v-if="sections.length">
             <div class="fb-jr-sec-head">
               <div>
-                <span class="label">03 / SECTIONS</span>
+                <span class="label">02 / CATEGORIES</span>
                 <h2>分类阅读</h2>
               </div>
               <a class="more" href="/news-classify.html">全部频道 →</a>
@@ -124,8 +111,29 @@
             </div>
           </section>
 
+          <!-- 最新 -->
+          <section class="fb-nj-section" id="fb-nj-latest" v-if="list.length">
+            <div class="fb-jr-sec-head">
+              <div>
+                <span class="label">03 / LATEST</span>
+                <h2>最新发布</h2>
+              </div>
+              <a class="more" href="/news-classify.html">全部资讯 →</a>
+            </div>
+            <div class="fb-nj-latest">
+              <a class="fb-nj-card" v-for="item in list" :key="item.id" :href="'/news-details.html?id=' + item.id">
+                <div class="thumb"><div v-if="item.img" :style="{ backgroundImage: 'url(' + item.img + ')' }"></div></div>
+                <div class="body">
+                  <span class="cat">{{ item._type || 'LATEST' }}</span>
+                  <h3>{{ item.title }}</h3>
+                  <time>{{ time(item.create_time) }}</time>
+                </div>
+              </a>
+            </div>
+          </section>
+
           <!-- 底部 -->
-          <div class="fb-nj-bottom">
+          <div class="fb-nj-bottom" id="fb-nj-subscribe">
             <div class="fb-nj-subscribe">
               <span>SUBSCRIBE · 订阅更新</span>
               <h3>不想错过下一次线路升级？</h3>

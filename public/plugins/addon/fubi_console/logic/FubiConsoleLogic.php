@@ -235,6 +235,123 @@ class FubiConsoleLogic
                     Db::table('idcsmart_web_nav')->insert($row);
                 }
             }
+
+            $this->ensureDefaultContent();
+        } catch (\Throwable $e) {
+        }
+    }
+
+    /** 默认新闻/公告分类与内容（只执行一次，不覆盖已有内容） */
+    private function ensureDefaultContent(): void
+    {
+        try {
+            $seeded = Db::table('idcsmart_configuration')->where('setting', 'fubi_default_content_seeded')->find();
+            if ($seeded) {
+                return;
+            }
+            $file = __DIR__ . '/../data/default_content.json';
+            if (!is_file($file)) {
+                return;
+            }
+            $seed = json_decode((string) file_get_contents($file), true);
+            if (!is_array($seed)) {
+                return;
+            }
+            $now = time();
+
+            $ensureTypes = function ($table, $names) use ($now) {
+                $map = [];
+                foreach (Db::table($table)->select()->toArray() as $row) {
+                    $map[(string) $row['name']] = (int) $row['id'];
+                }
+                foreach ((array) $names as $name) {
+                    $name = trim((string) $name);
+                    if ($name === '' || isset($map[$name])) {
+                        continue;
+                    }
+                    $id = Db::table($table)->insertGetId([
+                        'name' => $name,
+                        'admin_id' => 0,
+                        'create_time' => $now,
+                        'update_time' => $now,
+                    ]);
+                    $map[$name] = (int) $id;
+                }
+                return $map;
+            };
+
+            $newsTypes = $ensureTypes('idcsmart_addon_idcsmart_news_type', $seed['news_types'] ?? []);
+            $announcementTypes = $ensureTypes('idcsmart_addon_idcsmart_announcement_type', $seed['announcement_types'] ?? []);
+
+            foreach ((array) ($seed['news'] ?? []) as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $title = trim((string) ($item['title'] ?? ''));
+                if ($title === '' || Db::table('idcsmart_addon_idcsmart_news')->where('title', $title)->find()) {
+                    continue;
+                }
+                $typeName = (string) ($item['type_name'] ?? '');
+                $typeId = $newsTypes[$typeName] ?? 0;
+                if (!$typeId) {
+                    continue;
+                }
+                Db::table('idcsmart_addon_idcsmart_news')->insert([
+                    'addon_idcsmart_news_type_id' => $typeId,
+                    'title' => $title,
+                    'content' => (string) ($item['content'] ?? ''),
+                    'keywords' => (string) ($item['keywords'] ?? ''),
+                    'img' => (string) ($item['img'] ?? ''),
+                    'attachment' => '',
+                    'hidden' => (int) ($item['hidden'] ?? 0),
+                    'read' => (int) ($item['read'] ?? 0),
+                    'admin_id' => 0,
+                    'create_time' => (int) ($item['create_time'] ?? $now),
+                    'update_time' => (int) ($item['update_time'] ?? $now),
+                    'cron_release' => 0,
+                    'cron_release_time' => 0,
+                    'is_top' => (int) ($item['is_top'] ?? 0),
+                    'top_time' => (int) ($item['top_time'] ?? 0),
+                ]);
+            }
+
+            foreach ((array) ($seed['announcements'] ?? []) as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $title = trim((string) ($item['title'] ?? ''));
+                if ($title === '' || Db::table('idcsmart_addon_idcsmart_announcement')->where('title', $title)->find()) {
+                    continue;
+                }
+                $typeName = (string) ($item['type_name'] ?? '');
+                $typeId = $announcementTypes[$typeName] ?? 0;
+                if (!$typeId) {
+                    continue;
+                }
+                Db::table('idcsmart_addon_idcsmart_announcement')->insert([
+                    'addon_idcsmart_announcement_type_id' => $typeId,
+                    'title' => $title,
+                    'content' => (string) ($item['content'] ?? ''),
+                    'keywords' => (string) ($item['keywords'] ?? ''),
+                    'img' => (string) ($item['img'] ?? ''),
+                    'attachment' => '',
+                    'hidden' => (int) ($item['hidden'] ?? 0),
+                    'read' => (int) ($item['read'] ?? 0),
+                    'admin_id' => 0,
+                    'create_time' => (int) ($item['create_time'] ?? $now),
+                    'update_time' => (int) ($item['update_time'] ?? $now),
+                    'is_top' => (int) ($item['is_top'] ?? 0),
+                    'top_time' => (int) ($item['top_time'] ?? 0),
+                ]);
+            }
+
+            Db::table('idcsmart_configuration')->insert([
+                'setting' => 'fubi_default_content_seeded',
+                'value' => '1',
+                'description' => 'Fubiyun 默认新闻与公告已初始化',
+                'create_time' => $now,
+                'update_time' => $now,
+            ]);
         } catch (\Throwable $e) {
         }
     }

@@ -19,7 +19,7 @@
     if (!el) return;
     new Vue({
       el: el,
-      data: { feature: null, list: [], sections: [], loading: true },
+      data: { feature: null, list: [], sections: [], types: [], loading: true },
       methods: {
         time: function (t) { return FB.formatTime(t); }
       },
@@ -27,12 +27,14 @@
         var self = this;
         FB.http.get('/console/v1/news/type').then(function (res) {
           var types = (res.data.status === 200 && res.data.data.list) || [];
+          self.types = types;
           if (!types.length) { self.loading = false; return; }
           var jobs = types.map(function (t, idx) {
             return FB.http.get('/console/v1/news', {
               params: { addon_idcsmart_news_type_id: t.id, page: 1, limit: idx === 0 ? 6 : 3 }
             }).then(function (r) {
               var list = (r.data.status === 200 && r.data.data.list) || [];
+              list.forEach(function (item) { item._type = t.name; });
               return { type: t, list: list };
             });
           });

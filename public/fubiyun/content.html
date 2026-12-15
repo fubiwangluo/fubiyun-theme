@@ -195,7 +195,7 @@
     <div class="tabs" role="tablist">
       <button class="tab is-active" type="button" data-kind="news">新闻管理</button>
       <button class="tab" type="button" data-kind="announcement">公告管理</button>
-      <button class="tab" type="button" data-kind="notice">首页公告</button>
+      <button class="tab" type="button" data-kind="notice">首页公告弹窗</button>
     </div>
 
     <div class="layout" id="contentLayout">
@@ -241,7 +241,7 @@
           <div class="field" id="coverField">
             <label for="img">封面图</label>
             <div class="cover-row">
-              <input id="img" type="text" placeholder="/web/fubiyun/assets/news/xxx.svg 或上传图片">
+              <input id="img" type="text" placeholder="/web/fubiyun/assets/news/xxx.png 或上传图片">
               <button id="uploadBtn" class="btn" type="button">上传</button>
               <input id="file" type="file" accept="image/*" hidden>
             </div>
@@ -296,7 +296,9 @@
       'use strict';
 
       var apiBase = '';
-      var state = { kind: 'news', list: [], types: [], currentId: 0 };
+      var initialTabMatch = location.search.match(/[?&]tab=(news|announcement|notice)(?:&|$)/);
+      var initialKind = initialTabMatch ? initialTabMatch[1] : 'news';
+      var state = { kind: initialKind, list: [], types: [], currentId: 0 };
 
       function $(id) { return document.getElementById(id); }
       function esc(s) {
@@ -619,7 +621,7 @@
         .then(function (cfg) {
           if (!cfg || !cfg.ok) throw new Error('系统未安装或配置读取失败');
           apiBase = cfg.apiBase;
-          return loadList().then(resetEditor);
+          switchKind(initialKind);
         })
         .catch(function (err) {
           $('list').innerHTML = '<div class="list-empty">' + esc(err.message || '加载失败') + '<br><a href="/fubiyun/">返回控制台登录</a></div>';

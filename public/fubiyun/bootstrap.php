@@ -1,10 +1,10 @@
 <?php
 /**
- * Fubiyun 管理控制台 bootstrap：自动查找 ZJMF 实际后台目录并注入 API 地址。
+ * Fubiyun 管理控制台 bootstrap。
  *
- * ZJMF 每次安装生成的 DIR_ADMIN 都不同，因此这里不写死后台路径：
- *   1. 读取站点根目录 config.php 中的 DIR_ADMIN 常量
- *   2. 若常量未定义，则尝试从 config.php 文本中解析 define('DIR_ADMIN', '...')
+ * 只返回控制台自身的 API 入口，不暴露 ZJMF 实际后台目录。
+ * 前端请求 /fubiyun/api.php?__path=...，由 api.php 在服务端读取
+ * 站点根目录 config.php 中的 DIR_ADMIN 并转发。
  *
  * - JS:   /fubiyun/bootstrap.php
  * - JSON: /fubiyun/bootstrap.php?format=json
@@ -13,35 +13,11 @@ $config = dirname(__DIR__, 2) . '/config.php';
 $payload = ['ok' => false, 'msg' => '系统未安装'];
 
 if (is_file($config)) {
-    $admin = '';
-    $configSource = file_get_contents($config);
-    if ($configSource !== false) {
-        // 先尝试直接解析，避免 include 产生副作用；失败时再 include
-        if (preg_match('/define\s*\(\s*[\'"]DIR_ADMIN[\'"]\s*,\s*[\'"]([^\'"]+)[\'"]\s*\)/i', $configSource, $m)) {
-            $admin = trim($m[1]);
-        }
-    }
-    if ($admin === '') {
-        try {
-            require $config;
-            if (defined('DIR_ADMIN')) {
-                $admin = trim((string) DIR_ADMIN);
-            }
-        } catch (\Throwable $e) {
-            $admin = '';
-        }
-    }
-    if ($admin === '') {
-        $admin = 'admin';
-    }
-
     $payload = [
-        'ok'         => true,
-        'name'       => 'Fubiyun 管理控制台',
-        'admin'      => $admin,
-        'apiBase'    => '/' . $admin . '/v1',
-        'adminEntry' => '/' . $admin . '/',
-        'base'       => '/fubiyun/',
+        'ok'      => true,
+        'name'    => 'Fubiyun 管理控制台',
+        'apiBase' => '/fubiyun/api.php?__path=',
+        'base'    => '/fubiyun/',
     ];
 }
 

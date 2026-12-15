@@ -183,13 +183,14 @@ root /path/to/zjmf/public;
 https://your-domain.com/fubiyun/
 ```
 
-控制台会自动查找当前安装的真实后台路径：
+控制台不会暴露 ZJMF 的真实后台路径：
 
-- `public/fubiyun/bootstrap.php` 读取站点根目录 `config.php` 中的 `DIR_ADMIN` 常量
-- 如果 `DIR_ADMIN` 没有在常量中暴露，会从 `config.php` 文本中解析 `define('DIR_ADMIN', '...')`
-- 前端通过 `window.__FUBI_CONSOLE__.apiBase` 获取后台 API 地址，不在代码里写死后台目录
+- 前端只请求 `/fubiyun/api.php?__path=...`
+- `public/fubiyun/api.php` 在服务端读取站点根目录 `config.php` 中的 `DIR_ADMIN`
+- 服务端把请求转发到 `/{DIR_ADMIN}/v1/...` 后再返回给浏览器
+- `public/fubiyun/bootstrap.php` 只返回 `apiBase: "/fubiyun/api.php?__path="`，不再输出 `admin` / `adminEntry`
 
-因此每次重新安装 ZJMF、随机生成不同的后台目录时，无需修改主题代码或配置。
+因此每次重新安装 ZJMF、随机生成不同的后台目录时，无需修改主题代码或配置，浏览器也看不到真实后台目录。
 
 使用 ZJMF 后台管理员账号登录，然后配置：
 
@@ -254,7 +255,7 @@ GET/POST/DELETE /{DIR_ADMIN}/v1/fubi_console/content/:kind
 POST/DELETE     /{DIR_ADMIN}/v1/fubi_console/content/:kind/type
 ```
 
-`{DIR_ADMIN}` 为 ZJMF 安装时生成的后台路径，由 `public/fubiyun/bootstrap.php` 自动从 `config.php` 读取 `DIR_ADMIN` 后动态注入，不要在代码里写死。
+`{DIR_ADMIN}` 为 ZJMF 安装时生成的后台路径。浏览器端不直接访问它，而是统一通过 `/fubiyun/api.php?__path=...` 代理；`api.php` 自动从 `config.php` 读取 `DIR_ADMIN` 并转发，不要在代码里写死。
 
 ## 文档
 

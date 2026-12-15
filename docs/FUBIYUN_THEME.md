@@ -60,7 +60,7 @@ cart_theme        = fubiyun
 index.html                  官网首页
 news.html                   新闻列表
 news-details.html           新闻详情
-news-classify.html          新闻分类
+news-classify.html          新闻分类（旧链接跳转到 news.html?type=分类ID）
 about.html                  关于我们
 announce.html               公告列表
 announce-details.html       公告详情

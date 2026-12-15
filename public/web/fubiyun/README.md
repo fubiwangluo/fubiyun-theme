@@ -7,7 +7,7 @@ Fubiyun 是面向智简魔方（ZJMF）的官网门户主题，采用轻量、�
 ## 目录
 
 - `index.html`：官网首页
-- `news.html` / `news-details.html` / `news-classify.html`：新闻
+- `news.html` / `news-details.html`：新闻（`news.html?type=分类ID` 页内筛选分类；`news-classify.html` 仅保留旧链接跳转）
 - `announce.html` / `announce-details.html`：公告
 - `about.html`：关于我们
 - `contact.html`：联系我们

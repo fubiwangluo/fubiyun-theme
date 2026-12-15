@@ -1,54 +1,15 @@
-{include file="header"}
-<!-- 当前页面资源 -->
-<link rel="stylesheet" href="/web/fubiyun/css/news.css">
-<script defer src="/web/fubiyun/js/news-pages.js?v=20261211v4"></script>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>新闻资讯</title>
+<script>
+(function () {
+  var m = location.search.match(/[?&](?:id|type)=([^&]+)/);
+  location.replace('/news.html' + (m ? '?type=' + encodeURIComponent(decodeURIComponent(m[1])) : ''));
+})();
+</script>
 </head>
-
-<body class="fb-body fb-page-news-classify">
-  {include file="public/header"}
-
-  <main>
-    <div class="fb-page-head">
-      <div class="fb-container">
-        <h1>新闻资讯</h1>
-        <div class="fb-crumb">当前位置：<a href="index.html">首页</a> / <a href="news.html">新闻资讯</a> / <span>{{ title }}</span></div>
-      </div>
-    </div>
-
-    <section class="fb-section" style="padding-top:48px;">
-      <div class="fb-container">
-        <div id="fbNewsClassify" v-cloak>
-          <div class="fb-filter-bar">
-            <span class="fb-pill" :class="{ 'is-active': active === '' }" @click="pickType(null)">全部</span>
-            <span class="fb-pill" v-for="t in types" :key="t.id" :class="{ 'is-active': active === t.id }"
-                  @click="pickType(t)">{{ t.name }}</span>
-          </div>
-
-          <div class="fb-list-card">
-            <template v-if="loading">
-              <div class="fb-skeleton" style="height:26px;margin:20px 0;" v-for="n in 6" :key="n"></div>
-            </template>
-            <template v-else-if="items.length">
-              <div class="fb-list-item" v-for="item in items" :key="item.id">
-                <span class="dot"></span>
-                <a class="fb-ell1" :href="'/news-details.html?id=' + item.id">{{ item.title }}</a>
-                <span class="time">{{ time(item.create_time) }}</span>
-              </div>
-            </template>
-            <p v-else class="fb-list-empty">该分类下暂无资讯</p>
-          </div>
-
-          <div class="fb-pager" v-if="totalPages > 1">
-            <span class="fb-pager-total">共 {{ count }} 条</span>
-            <button :disabled="page <= 1" @click="go(page - 1)">上一页</button>
-            <button v-for="p in pages" :key="p" :class="{ 'is-active': p === page }" @click="go(p)">{{ p }}</button>
-            <button :disabled="page >= totalPages" @click="go(page + 1)">下一页</button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  {include file="footer"}
-</body>
+<body>正在跳转到新闻资讯…</body>
 </html>

@@ -1,7 +1,7 @@
 {include file="header"}
 <!-- 当前页面资源 -->
-<link rel="stylesheet" href="/web/fubiyun/css/journal.css?v=20261213v7">
-<script defer src="/web/fubiyun/js/news-pages.js?v=20261211v4"></script>
+<link rel="stylesheet" href="/web/fubiyun/css/journal.css?v=20261215v1">
+<script defer src="/web/fubiyun/js/news-pages.js?v=20261215v1"></script>
 </head>
 
 <body class="fb-body fb-page-news fb-jr-page">
@@ -51,9 +51,9 @@
           <!-- 分类导航 -->
           <nav class="fb-nj-catbar" v-if="types.length" aria-label="新闻分类">
             <span class="fb-nj-catbar-label">分类频道</span>
-            <a class="fb-nj-catpill is-active" href="/news.html">全部</a>
-            <a class="fb-nj-catpill" v-for="t in types" :key="t.id" :href="'/news-classify.html?id=' + t.id + '&title=' + encodeURIComponent(t.name)">{{ t.name }}<em v-if="t.news_num">{{ t.news_num }}</em></a>
-            <a class="fb-nj-catbar-more" href="/news-classify.html">全部分类 →</a>
+            <a class="fb-nj-catpill" :class="{ 'is-active': activeType === '' }" href="/news.html" @click.prevent="pickType(null)">全部</a>
+            <a class="fb-nj-catpill" v-for="t in types" :key="t.id" :class="{ 'is-active': String(activeType) === String(t.id) }" :href="'/news.html?type=' + t.id" @click.prevent="pickType(t)">{{ t.name }}<em v-if="t.news_num">{{ t.news_num }}</em></a>
+            <a class="fb-nj-catbar-more" href="/news.html" @click.prevent="pickType(null)">全部频道 →</a>
           </nav>
 
           <!-- 头条 -->
@@ -78,10 +78,13 @@
           <div class="fb-nj-feature" v-else>
             <div class="fb-nj-cover is-empty"><span class="issue">FEATURED / 01</span></div>
             <div class="fb-nj-feature-copy">
-              <span class="cat">TOP STORY</span>
-              <h2>编辑部正在整理内容</h2>
-              <p>重要变更请先查看官方公告。</p>
-              <div class="fb-nj-meta"><a class="read" href="/announce.html">查看公告 →</a></div>
+              <span class="cat">{{ activeName || 'TOP STORY' }}</span>
+              <h2>{{ activeName ? activeName + '暂无资讯' : '编辑部正在整理内容' }}</h2>
+              <p>{{ activeName ? '可以先看看其他分类，或返回全部资讯。' : '重要变更请先查看官方公告。' }}</p>
+              <div class="fb-nj-meta">
+                <a class="read" v-if="activeName" href="/news.html" @click.prevent="pickType(null)">查看全部资讯 →</a>
+                <a class="read" v-else href="/announce.html">查看公告 →</a>
+              </div>
             </div>
           </div>
 
@@ -92,13 +95,13 @@
                 <span class="label">02 / CATEGORIES</span>
                 <h2>分类阅读</h2>
               </div>
-              <a class="more" href="/news-classify.html">全部频道 →</a>
+              <a class="more" href="/news.html" @click.prevent="pickType(null)">全部频道 →</a>
             </div>
             <div class="fb-nj-cats">
               <div class="fb-nj-cat-col" v-for="sec in sections" :key="sec.type.id">
                 <div class="fb-nj-cat-head">
                   <b>{{ sec.type.name }}</b>
-                  <a :href="'/news-classify.html?id=' + sec.type.id + '&title=' + sec.type.name">更多 →</a>
+                  <a :href="'/news.html?type=' + sec.type.id" @click.prevent="pickType(sec.type)">更多 →</a>
                 </div>
                 <a class="fb-nj-cat-item" v-for="item in sec.list" :key="item.id" :href="'/news-details.html?id=' + item.id">
                   <span class="thumb" v-if="item.img" :style="{ backgroundImage: 'url(' + item.img + ')' }"></span>
@@ -116,9 +119,9 @@
             <div class="fb-jr-sec-head">
               <div>
                 <span class="label">03 / LATEST</span>
-                <h2>最新发布</h2>
+                <h2>{{ activeName ? activeName + ' · 最新发布' : '最新发布' }}</h2>
               </div>
-              <a class="more" href="/news-classify.html">全部资讯 →</a>
+              <a class="more" href="/news.html" @click.prevent="pickType(null)">全部资讯 →</a>
             </div>
             <div class="fb-nj-latest">
               <a class="fb-nj-card" v-for="item in list" :key="item.id" :href="'/news-details.html?id=' + item.id">

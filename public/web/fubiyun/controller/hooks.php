@@ -37,7 +37,7 @@ if (!function_exists('fubiyun_theme_routes')) {
 }
 
 // 注意：必须用闭包。写成字符串时 ThinkPHP 会当类名去实例化，报「类不存在: fubiyun_theme_tabs」，
-// 导致后台「主题设置」接口(/admin/v1/configuration/theme)直接 500。
+// 导致后台「主题设置」接口(/{DIR_ADMIN}/v1/configuration/theme)直接 500。
 Event::listen('template_tab_list', function ($param) {
     return fubiyun_theme_tabs($param);
 });

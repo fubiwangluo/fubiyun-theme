@@ -238,7 +238,7 @@ theme.jpg
 
 ```text
 index.html                  控制台入口
-bootstrap.php               注入后台 API 地址
+bootstrap.php               自动读取 config.php 的 DIR_ADMIN 并注入后台 API 地址
 favicon.svg                 控制台图标
 content.html                新闻 / 公告 / 首页公告管理
 carousel.html               首页设置：轮播图 + 六宫格
@@ -591,7 +591,7 @@ POST /fubi_console/content/:kind/type
 DELETE /fubi_console/content/:kind/type
 ```
 
-后台接口使用管理员 JWT。控制台 `bootstrap.php` 动态注入 `DIR_ADMIN`，不要在前端写死后台路径。
+后台接口使用管理员 JWT。控制台 `bootstrap.php` 自动读取站点根目录 `config.php` 中的 `DIR_ADMIN` 并动态注入 API 地址，不要在前端写死后台路径；每次安装后台目录随机变化时无需改代码。
 
 ---
 

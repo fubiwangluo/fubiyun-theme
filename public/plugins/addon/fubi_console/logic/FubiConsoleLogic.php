@@ -155,6 +155,13 @@ class FubiConsoleLogic
     /** 缺省基础数据补齐（幂等，可在插件升级或前台首次读取时自动执行） */
     public function ensureDefaults(): void
     {
+        $locked = false;
+        try {
+            $lockRows = Db::query("SELECT GET_LOCK('fubi_console_seed_defaults', 15) AS l");
+            $locked = !empty($lockRows[0]['l']);
+        } catch (\Throwable $e) {
+            $locked = false;
+        }
         try {
             $now = time();
             /* 兼容早期版本：把误用的 SVG 默认轮播图替换为真实 PNG 图 */
@@ -237,6 +244,127 @@ class FubiConsoleLogic
             }
 
             $this->ensureDefaultContent();
+            $this->dedupeDefaultContent();
+        } catch (\Throwable $e) {
+        } finally {
+            if ($locked) {
+                try {
+                    Db::query("SELECT RELEASE_LOCK('fubi_console_seed_defaults')");
+                } catch (\Throwable $e) {
+                }
+            }
+        }
+    }
+
+    /** 清理并发初始化可能产生的重复默认数据（只执行一次） */
+    private function dedupeDefaultContent(): void
+    {
+        try {
+            $done = Db::table('idcsmart_configuration')->where('setting', 'fubi_default_content_dedupe_v1')->find();
+            if ($done) {
+                return;
+            }
+            $file = __DIR__ . '/../data/default_content.json';
+            if (!is_file($file)) {
+                return;
+            }
+            $seed = json_decode((string) file_get_contents($file), true);
+            if (!is_array($seed)) {
+                return;
+            }
+            $now = time();
+
+            $dedupeTypes = function ($typeTable, $contentTable, $fk) {
+                $rows = Db::table($typeTable)->order('id', 'asc')->select()->toArray();
+                $keep = [];
+                $duplicates = [];
+                foreach ($rows as $row) {
+                    $name = trim((string) ($row['name'] ?? ''));
+                    if ($name === '') {
+                        continue;
+                    }
+                    if (!isset($keep[$name])) {
+                        $keep[$name] = (int) $row['id'];
+                    } else {
+                        $duplicates[(int) $row['id']] = $keep[$name];
+                    }
+                }
+                foreach ($duplicates as $dupId => $keepId) {
+                    Db::table($contentTable)->where($fk, $dupId)->update([$fk => $keepId]);
+                    Db::table($typeTable)->where('id', $dupId)->delete();
+                }
+            };
+            $dedupeTypes('idcsmart_addon_idcsmart_news_type', 'idcsmart_addon_idcsmart_news', 'addon_idcsmart_news_type_id');
+            $dedupeTypes('idcsmart_addon_idcsmart_announcement_type', 'idcsmart_addon_idcsmart_announcement', 'addon_idcsmart_announcement_type_id');
+
+            foreach ((array) ($seed['news'] ?? []) as $item) {
+                $title = trim((string) ($item['title'] ?? ''));
+                if ($title === '') {
+                    continue;
+                }
+                $rows = Db::table('idcsmart_addon_idcsmart_news')->where('title', $title)->order('id', 'asc')->column('id');
+                if (count($rows) > 1) {
+                    $extra = array_slice($rows, 1);
+                    Db::table('idcsmart_addon_idcsmart_news')->where('id', 'in', $extra)->delete();
+                }
+            }
+            foreach ((array) ($seed['announcements'] ?? []) as $item) {
+                $title = trim((string) ($item['title'] ?? ''));
+                if ($title === '') {
+                    continue;
+                }
+                $rows = Db::table('idcsmart_addon_idcsmart_announcement')->where('title', $title)->order('id', 'asc')->column('id');
+                if (count($rows) > 1) {
+                    $extra = array_slice($rows, 1);
+                    Db::table('idcsmart_addon_idcsmart_announcement')->where('id', 'in', $extra)->delete();
+                }
+            }
+
+            $navNames = [];
+            foreach (self::defaultWebNav() as $row) {
+                $navNames[$row['name']] = true;
+            }
+            $navRows = Db::table('idcsmart_web_nav')
+                ->where('theme', 'fubiyun')
+                ->where('language', 'zh-cn')
+                ->order('id', 'asc')
+                ->select()->toArray();
+            $seenNav = [];
+            foreach ($navRows as $row) {
+                $name = (string) ($row['name'] ?? '');
+                if (!isset($navNames[$name])) {
+                    continue;
+                }
+                $key = (int) ($row['parent_id'] ?? 0) . '|' . $name . '|' . (string) ($row['file_address'] ?? '');
+                if (isset($seenNav[$key])) {
+                    Db::table('idcsmart_web_nav')->where('id', (int) $row['id'])->delete();
+                } else {
+                    $seenNav[$key] = (int) $row['id'];
+                }
+            }
+
+            $carouselRows = Db::table('fubi_carousel')->order('id', 'asc')->select()->toArray();
+            $seenCarousel = [];
+            foreach ($carouselRows as $row) {
+                $img = (string) ($row['img'] ?? '');
+                if (strpos($img, '/web/fubiyun/assets/banner/') !== 0) {
+                    continue;
+                }
+                $key = $img . '|' . (string) ($row['title'] ?? '');
+                if (isset($seenCarousel[$key])) {
+                    Db::table('fubi_carousel')->where('id', (int) $row['id'])->delete();
+                } else {
+                    $seenCarousel[$key] = (int) $row['id'];
+                }
+            }
+
+            Db::table('idcsmart_configuration')->insert([
+                'setting' => 'fubi_default_content_dedupe_v1',
+                'value' => '1',
+                'description' => 'Fubiyun 默认数据去重完成',
+                'create_time' => $now,
+                'update_time' => $now,
+            ]);
         } catch (\Throwable $e) {
         }
     }

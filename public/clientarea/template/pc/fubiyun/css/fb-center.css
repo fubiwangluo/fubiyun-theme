@@ -1,0 +1,452 @@
+/* ==========================================================================
+   Fubiyun 会员中心皮肤（由 clientarea/template/pc/fubiyun/header.php 引入）
+   说明：会员中心各页面的 HTML 是「模块服务端渲染 + 注入到 .config-box .content」的，
+        模板文件在插件目录里（升级会被覆盖），所以这里只用 CSS 覆盖，
+        并且每块都限定在自己页面的根 class 下，避免互相影响（购物车、首页等也在用这个 header）。
+   尺寸：桌面用主题的 rem（随视口缩放），手机断点里统一用 px —— 插件那套 rem 在手机上会缩一半。
+   ========================================================================== */
+
+/* ==========================================================================
+   一、通用产品列表（/product.htm?m=xxx，模块 idcsmart_common / mf_cloud / mf_dcim 共用同一套 class）
+   ========================================================================== */
+
+.common_product_lists {
+  padding: 24px 26px 30px;
+  color: #1c2330;
+}
+
+/* 页面标题 */
+.common_product_lists .main-card-title .title-text {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #eef1f6;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #1c2330;
+}
+
+/* ---- 状态页签 ----
+   两种形态都要管：有的模块用模板里的 .main-card-menu（下划线 tab），
+   有的（本页）用 productFilter 组件渲染的 el-tabs（.product-tab-list）。 */
+
+/* A. 模板形态 */
+.common_product_lists .main-card-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.common_product_lists .card-menu-item {
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #5a6478;
+  background: #f4f6fa;
+  transition: color 0.18s, background 0.18s, border-color 0.18s;
+}
+
+.common_product_lists .card-menu-item:not(:first-child) {
+  margin-left: 0;
+}
+
+.common_product_lists .card-menu-item:hover {
+  color: #1677ff;
+  background: #eaf3ff;
+}
+
+.common_product_lists .main-card-menu .active {
+  border-bottom: 0;
+  border-color: rgba(22, 119, 255, 0.35);
+  background: #eaf3ff;
+  font-weight: 600;
+  color: #1677ff;
+}
+
+/* B. el-tabs 形态（productFilter 组件） */
+.common_product_lists .product-tab-list .el-tabs__header {
+  margin: 0 0 4px;
+}
+
+.common_product_lists .product-tab-list .el-tabs__nav-wrap::after {
+  height: 1px;
+  background: #eef1f6;
+}
+
+.common_product_lists .product-tab-list .el-tabs__item {
+  height: 42px;
+  padding: 0 18px;
+  font-size: 14px;
+  line-height: 42px;
+  color: #5a6478;
+  transition: color 0.18s;
+}
+
+.common_product_lists .product-tab-list .el-tabs__item:hover {
+  color: #1677ff;
+}
+
+.common_product_lists .product-tab-list .el-tabs__item.is-active {
+  font-weight: 600;
+  color: #1677ff;
+}
+
+.common_product_lists .product-tab-list .el-tabs__active-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: #1677ff;
+}
+
+/* ---- 工具栏 ---- */
+.common_product_lists .main-card-search {
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0 4px;
+}
+
+.common_product_lists .main-card-search .right-search {
+  flex: 1;
+  justify-content: flex-end;
+  column-gap: 12px;
+}
+
+.common_product_lists .search-btn {
+  width: auto;
+  height: 40px;
+  min-width: 84px;
+  padding: 0 22px;
+  border-radius: 8px;
+  background: #1677ff;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  transition: background 0.18s, box-shadow 0.18s;
+}
+
+.common_product_lists .search-btn:hover {
+  background: #3c8cff;
+  box-shadow: 0 6px 16px rgba(22, 119, 255, 0.25);
+}
+
+/* 批量续费按钮 + 下拉箭头 */
+.common_product_lists .batch-renew,
+.common_product_lists .el-dropdown {
+  display: inline-flex;
+  align-items: center;
+}
+
+.common_product_lists .el-dropdown .el-button--primary {
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px 0 0 8px;
+  background: #1677ff;
+  font-size: 14px;
+}
+
+.common_product_lists .el-dropdown .el-button--primary:last-child {
+  border-radius: 8px;
+}
+
+/* 表单控件 */
+.common_product_lists .el-input__inner {
+  height: 40px;
+  line-height: 40px;
+  border-color: #dfe3ea;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.common_product_lists .el-input__inner:focus {
+  border-color: #1677ff;
+}
+
+/* ---- 表格 ---- */
+.common_product_lists .main-card-table {
+  margin-top: 16px;
+}
+
+.common_product_lists .el-table {
+  font-size: 14px;
+  color: #1c2330;
+}
+
+.common_product_lists .el-table th.el-table__cell {
+  background: #f7f9fc;
+  font-weight: 600;
+  color: #5a6478;
+}
+
+.common_product_lists .el-table td.el-table__cell,
+.common_product_lists .el-table th.el-table__cell {
+  padding: 12px 0;
+  border-bottom-color: #eef1f6;
+}
+
+.common_product_lists .el-table--border,
+.common_product_lists .el-table--border th.el-table__cell,
+.common_product_lists .el-table--border td.el-table__cell {
+  border-right-color: #eef1f6;
+}
+
+.common_product_lists .el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell {
+  background: #f5f9ff;
+}
+
+.common_product_lists .el-table::before,
+.common_product_lists .el-table--group::after,
+.common_product_lists .el-table--border::after {
+  display: none;
+}
+
+/* ID 做成链接态，去掉原来的黑色下划线 */
+.common_product_lists .column-id {
+  color: #1677ff;
+  font-weight: 500;
+}
+
+.common_product_lists .column-id:hover {
+  border-bottom: 0;
+  text-decoration: underline;
+}
+
+/* 商品名称两行 */
+.common_product_lists .cloud-name .packge-name {
+  font-size: 14px;
+  color: #1c2330;
+}
+
+.common_product_lists .cloud-name .name {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #8a94a6;
+}
+
+/* 状态标签：颜色由接口内联给出，这里只统一形状 */
+.common_product_lists .status {
+  width: auto;
+  min-width: 56px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 分页 */
+.common_product_lists .myPage.custom-pagination {
+  padding: 16px 0 0;
+}
+
+.common_product_lists .main-card-table .page {
+  padding: 16px 0 0;
+}
+
+.common_product_lists .myPage .page-total {
+  margin-right: 12px;
+  color: #8a94a6;
+}
+
+.common_product_lists .el-pagination {
+  padding: 0;
+  font-weight: 400;
+  color: #5a6478;
+}
+
+.common_product_lists .el-pagination .el-pager li,
+.common_product_lists .el-pagination button {
+  border-radius: 6px;
+}
+
+.common_product_lists .el-pagination .el-pager li.active,
+.common_product_lists .el-pagination.is-background .el-pager li:not(.disabled).active {
+  background: #1677ff;
+  color: #fff;
+}
+
+/* ==========================================================================
+   二、顶栏「控制台」入口（购物车/订购页，登录后显示）
+   由 components/topMenu/topMenu.js 渲染，仅在 /cart/ 开头的页面出现
+   ========================================================================== */
+
+.fb-console-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-right: 14px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--color-primary);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+}
+
+.fb-console-btn:hover {
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(22, 119, 255, 0.25);
+}
+
+.fb-console-btn i {
+  font-size: 14px;
+}
+
+@media screen and (max-width: 750px) {
+  /* 窄屏只留图标，避免顶栏被挤 */
+  .fb-console-btn {
+    margin-right: 8px;
+    padding: 6px 10px;
+  }
+
+  .fb-console-btn span {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   三、左侧导航（会员中心 / 购物车的 aside 菜单）
+   原来的写法：logo 下 86px、分隔线上下各 90px、第二组再 86px —— 光空隙就 352px，
+   比菜单本身还高，侧栏看着很散。这里收紧成「一整块紧凑导航」。
+   只在 ≥751px 生效：手机上侧栏是隐藏的（改为抽屉菜单），不要动抽屉。
+   ========================================================================== */
+
+@media screen and (min-width: 751px) {
+  .el-aside {
+    padding: 0 10px 18px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .el-aside .ali-logo {
+    height: 30px;
+    margin: 16px auto 0;
+  }
+
+  /* 第一组菜单从 logo 下面留 14px 起 */
+  .el-aside .menu-top {
+    margin-top: 14px;
+  }
+
+  /* 第二组起不再额外加间距：去掉分隔线后，让它和组内项间距保持一致（2px） */
+  .el-aside .menu-top ~ .menu-top {
+    margin-top: 0;
+  }
+
+  /* 分组分隔线：直接去掉（两组菜单之间靠 14px 间距区分即可） */
+  .el-aside .line {
+    display: none;
+  }
+
+  /* 菜单项略微收紧 + 之间留 2px，让圆角块的悬停效果不贴在一起 */
+  .el-aside .menu-top .el-menu-item,
+  .el-aside .menu-top .el-submenu__title {
+    height: 38px;
+    margin-bottom: 2px;
+    line-height: 38px;
+  }
+
+  .el-aside .aside-menu-text {
+    margin-left: 14px;
+  }
+}
+
+/* ==========================================================================
+   四、手机端（≤750px）
+   ========================================================================== */
+
+@media screen and (max-width: 750px) {
+  .common_product_lists {
+    padding: 16px 14px 24px;
+  }
+
+  .common_product_lists .main-card-title .title-text {
+    padding-bottom: 12px;
+    font-size: 19px;
+  }
+
+  /* 页签横向滚动，不换行 */
+  .common_product_lists .main-card-menu {
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .common_product_lists .main-card-menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  .common_product_lists .card-menu-item {
+    flex: 0 0 auto;
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+
+  /* el-tabs 形态：收紧内边距，靠自身的左右箭头滚动 */
+  .common_product_lists .product-tab-list .el-tabs__item {
+    height: 40px;
+    padding: 0 12px;
+    font-size: 13px;
+    line-height: 40px;
+  }
+
+  .common_product_lists .product-tab-list .el-tabs__nav-prev,
+  .common_product_lists .product-tab-list .el-tabs__nav-next {
+    line-height: 40px;
+    color: #8a94a6;
+  }
+
+  /* 工具栏：纵向排列，控件铺满 */
+  .common_product_lists .main-card-search {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px 0 2px;
+  }
+
+  .common_product_lists .main-card-search .right-search {
+    flex-wrap: wrap;
+    justify-content: stretch;
+    row-gap: 10px;
+  }
+
+  .common_product_lists .main-card-search .right-search > * {
+    flex: 1 1 100%;
+  }
+
+  .common_product_lists .search-btn {
+    width: 100%;
+    height: 42px;
+    min-width: 0;
+  }
+
+  .common_product_lists .el-input__inner {
+    height: 42px;
+    line-height: 42px;
+  }
+
+  .common_product_lists .main-card-table {
+    margin-top: 12px;
+  }
+
+  /* 表格字号收一号，靠 el-table 自身横向滚动 */
+  .common_product_lists .el-table {
+    font-size: 13px;
+  }
+
+  .common_product_lists .status {
+    min-width: 50px;
+    padding: 0 8px;
+  }
+}

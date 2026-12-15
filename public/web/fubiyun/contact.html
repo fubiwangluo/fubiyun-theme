@@ -1,0 +1,206 @@
+{include file="header"}
+<!-- 当前页面资源 -->
+<link rel="stylesheet" href="/web/fubiyun/css/journal.css?v=20261213v7">
+<script defer src="/web/fubiyun/js/page.js?v={:time()}"></script>
+</head>
+
+<body class="fb-body fb-page-contact fb-jr-page">
+  {include file="public/header"}
+
+  <main class="fb-cj-main">
+    <section class="fb-cj-head">
+      <div class="fb-jr-wrap">
+        <div class="fb-cj-topline">
+          <span>SERVICE DESK</span>
+          <span>值班室 / CONTACT</span>
+          <span class="status"><i></i> NOC ONLINE</span>
+        </div>
+        <div class="fb-cj-title-row">
+          <h1 data-fb-text="contact_hero_title">有问题，<br><em>直接说。</em></h1>
+          <div>
+            <p data-fb-text="contact_hero_desc">售前咨询、技术支持、商务合作。7×24 都有人，不用和机器人绕圈。</p>
+            <div class="fb-cj-tags">
+              <span>7×24 服务</span><span>1V1 顾问</span><span>平均 5 分钟响应</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="fbContactApp" v-cloak>
+      <section class="fb-cj-body">
+        <div class="fb-jr-wrap">
+          <div class="fb-jr-sec-head">
+            <div>
+              <span class="label">01 / CONTACT</span>
+              <h2>找到我们</h2>
+            </div>
+            <span class="more">选择你方便的方式</span>
+          </div>
+
+          <div class="fb-cj-grid">
+            <article class="fb-cj-card">
+              <span class="no">01</span>
+              <span class="fb-cj-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 4h2.8l1.5 4.1-2 1.4a12.5 12.5 0 0 0 5.6 5.6l1.4-2L20 14.6v2.8A2.6 2.6 0 0 1 17.4 20 16.4 16.4 0 0 1 4 6.6 2.6 2.6 0 0 1 6.6 4z"/></svg>
+              </span>
+              <h3>服务热线</h3>
+              <p class="value">{{ telephone || '暂未配置' }}</p>
+              <p class="desc">售前咨询 / 售后技术支持</p>
+              <a class="card-link" :href="telephone ? 'tel:' + telephone.replace(/[^0-9+]/g, '') : 'javascript:;'">拨打电话 →</a>
+            </article>
+
+            <article class="fb-cj-card">
+              <span class="no">02</span>
+              <span class="fb-cj-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg>
+              </span>
+              <h3>联系邮箱</h3>
+              <p class="value">{{ mailbox || '暂未配置' }}</p>
+              <p class="desc">商务合作 / 方案咨询</p>
+              <a class="card-link" :href="mailbox ? 'mailto:' + mailbox : 'javascript:;'">发送邮件 →</a>
+            </article>
+
+            <article class="fb-cj-card">
+              <span class="no">03</span>
+              <span class="fb-cj-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+              </span>
+              <h3>公司地址</h3>
+              <p class="value">{{ address || '暂未配置' }}</p>
+              <p class="desc">如需到访请提前预约</p>
+              <a class="card-link" :href="address ? 'https://map.baidu.com/search/' + encodeURIComponent(address) : 'javascript:;'" target="_blank" rel="noopener">查看地址 →</a>
+            </article>
+
+            <article class="fb-cj-card">
+              <span class="no">04</span>
+              <span class="fb-cj-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.8c0-3 2.8-5.4 6.2-5.4s6.2 2.4 6.2 5.4-2.8 5.4-6.2 5.4c-.7 0-1.4-.1-2-.3L5.2 17l.8-2.4a5.8 5.8 0 0 1-1.5-3.8z"/><path d="M14.2 14.4c.6 2 2.5 3.4 4.8 3.4.5 0 1-.1 1.5-.2l2.1 1.1-.6-1.9c.6-.7 1-1.6 1-2.6 0-2.2-1.9-4-4.3-4"/></svg>
+              </span>
+              <h3>企业微信</h3>
+              <div class="fb-cj-qr" v-if="qrcode"><img :src="qrcode" alt="企业微信二维码"></div>
+              <div class="fb-cj-qr is-empty" v-else>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2v2M14 18v2h2M18 18h2v2"/></svg>
+              </div>
+              <p class="desc">{{ qrcode ? '扫码添加专属顾问' : '企业微信二维码暂未配置' }}</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="fb-cj-form-sec" id="fbContactForm">
+        <div class="fb-jr-wrap">
+          <div class="fb-cj-form-grid">
+            <div class="fb-cj-form-card">
+              <template v-if="!submitted">
+                <div class="fb-cj-form-head">
+                  <span class="eyebrow">GET IN TOUCH</span>
+                  <h2>告诉我们你的需求</h2>
+                  <p>填写下方表单，顾问会在 1 个工作日内联系你。</p>
+                </div>
+
+                <form class="fb-cj-form" @submit.prevent="submitConsult" novalidate>
+                  <div class="fb-form-grid">
+                    <label class="fb-field">
+                      <span>您的姓名 <em>*</em></span>
+                      <input type="text" v-model.trim="form.contact" maxlength="255" placeholder="请输入您的姓名" autocomplete="name">
+                    </label>
+                    <label class="fb-field">
+                      <span>公司名称</span>
+                      <input type="text" v-model.trim="form.company" maxlength="255" placeholder="选填" autocomplete="organization">
+                    </label>
+                    <label class="fb-field">
+                      <span>手机号码 <em>*</em></span>
+                      <input type="tel" v-model.trim="form.phone" maxlength="20" placeholder="请输入手机号码" autocomplete="tel">
+                    </label>
+                    <label class="fb-field">
+                      <span>电子邮箱</span>
+                      <input type="email" v-model.trim="form.email" maxlength="100" placeholder="请输入电子邮箱" autocomplete="email">
+                    </label>
+                  </div>
+
+                  <label class="fb-field">
+                    <span>咨询类型</span>
+                    <div class="fb-select-wrap">
+                      <select v-model="form.type">
+                        <option value="售前咨询">售前咨询</option>
+                        <option value="技术支持">技术支持</option>
+                        <option value="商务合作">商务合作</option>
+                        <option value="其他">其他</option>
+                      </select>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                    </div>
+                  </label>
+
+                  <label class="fb-field">
+                    <span>咨询内容 <em>*</em></span>
+                    <textarea v-model.trim="form.matter" maxlength="1000" rows="5" placeholder="例如：需要部署多少台云服务器、预算范围、使用场景等"></textarea>
+                    <small class="fb-field-count">{{ form.matter.length }}/1000</small>
+                  </label>
+
+                  <p class="fb-form-error" v-if="errorMsg" aria-live="polite">{{ errorMsg }}</p>
+
+                  <button class="fb-cj-submit" type="submit" :disabled="submitting">
+                    <span>{{ submitting ? '提交中…' : '提交咨询' }}</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                  <p class="fb-form-tip">提交即表示您同意我们仅将以上信息用于本次咨询联系。</p>
+                </form>
+              </template>
+
+              <div class="fb-cj-success" v-else aria-live="polite">
+                <span class="icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                </span>
+                <h3>提交成功</h3>
+                <p>我们已收到你的咨询，顾问会尽快联系。<br>也可以直接拨打服务热线，获得更快响应。</p>
+                <button class="fb-jr-btn" type="button" @click="resetForm">再提交一条</button>
+              </div>
+            </div>
+
+            <aside class="fb-cj-side">
+              <div class="fb-cj-side-card is-accent">
+                <h3>值班信息</h3>
+                <div class="fb-cj-side-row"><span>售前咨询</span><b>7×24 小时</b></div>
+                <div class="fb-cj-side-row"><span>技术支持</span><b>7×24 小时</b></div>
+                <div class="fb-cj-side-row"><span>平均响应</span><b>5 分钟</b></div>
+                <div class="fb-cj-side-row"><span>值班频道</span><b>CH 03</b></div>
+              </div>
+
+              <div class="fb-cj-side-card">
+                <h3>快捷入口</h3>
+                <a href="/plugin/27/ticket.htm">提交工单 <span>→</span></a>
+                <a href="/document.html">查看帮助文档 <span>→</span></a>
+                <a href="/announce.html">查看运维公告 <span>→</span></a>
+              </div>
+
+              <div class="fb-cj-side-card">
+                <h3>1V1 专属顾问</h3>
+                <p style="margin:8px 0 0;color:var(--jr-muted);font-size:10px;line-height:1.7;">从选型、迁移到部署，全程协助，帮你找到更合适的云上方案。</p>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="fb-cj-body" style="padding-top:0;">
+      <div class="fb-jr-wrap">
+        <div class="fb-cj-cta">
+          <div>
+            <span class="fb-jr-kicker"><i></i>READY TO START</span>
+            <h2>需要为你的业务<br>定制云上方案？</h2>
+            <p>专业售前顾问 1V1 对接，7×24 小时快速响应。</p>
+          </div>
+          <div class="actions">
+            <a class="fb-jr-btn is-yellow" href="#fbContactForm">立即咨询</a>
+            <a class="fb-jr-btn is-line" href="/plugin/27/ticket.htm">提交工单</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {include file="footer"}
+</body>
+</html>

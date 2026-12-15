@@ -1,0 +1,179 @@
+<script>
+  window.FB_NAV = {if ( isset($data.header_nav) ) }{:json_encode($data['header_nav'])}{else /}[]{/if};
+</script>
+
+<div id="fbHeader" class="fb-header" :class="{ 'is-collapsed': collapsed }">
+  <div class="fb-header-inner">
+    <a class="fb-logo" href="{$data.header_nav[0]['file_address'] ?? 'index.html'}">
+      <img id="logo" src="{$data.config['official_website_logo'] ?? ''}" alt="logo">
+      <span class="fb-logo-text">Fubiyun</span>
+    </a>
+
+    <nav class="fb-nav" v-cloak>
+      <div class="fb-nav-item" v-for="(item, i) in navItems" :key="i"
+           :class="{ 'is-open': openIndex === i }"
+           @mouseenter="hoverNav(item, i)" @mouseleave="leaveNav(item)">
+        <a class="fb-nav-link" :class="{ 'is-active': isActive(item) }" v-if="item.file_address"
+           :href="item.file_address" @click="navClick(item, i, $event)" :target="item.blank == 1 ? '_blank' : false">
+          {{ item._name }}
+          <i class="fb-hot-badge" v-if="item._hot">HOT</i>
+          <span class="iconfont icon-bottom" v-if="item.productMenu || hasChildren(item)"></span>
+        </a>
+        <span class="fb-nav-link" :class="{ 'is-active': isActive(item) }" v-else>
+          {{ item._name }}
+          <i class="fb-hot-badge" v-if="item._hot">HOT</i>
+          <span class="iconfont icon-bottom" v-if="hasChildren(item)"></span>
+        </span>
+
+        <!-- mega 菜单 -->
+        <div class="fb-mega" v-if="item.productMenu || hasChildren(item)" @click.stop>
+          <template v-if="item.productMenu">
+            <div class="fb-mega-side">
+              <div class="fb-mega-cat" v-for="(cat, j) in item.children" :key="'pg' + j"
+                   :class="{ 'is-active': megaCat === j }"
+                   @mouseenter="megaCat = j">
+                <span class="fb-mega-cat-txt"><i class="fb-mega-tag" v-if="groupParts(cat).p">{{ groupParts(cat).p }}</i><i class="fb-mega-sep" v-if="groupParts(cat).p"></i><span class="fb-mega-name">{{ groupParts(cat).n }}</span></span>
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </div>
+            <div class="fb-mega-main">
+              <span class="fb-mega-close" @click="openIndex = -1">✕</span>
+
+              <div class="fb-mega-head" v-if="megaActive(item)">
+                <span class="fb-mega-head-title"><i class="fb-mega-tag" v-if="groupParts(megaActive(item)).p">{{ groupParts(megaActive(item)).p }}</i>{{ groupParts(megaActive(item)).n }}</span>
+                <a class="fb-mega-head-more" :href="megaActive(item).file_address">查看全部
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+              </div>
+
+              <div class="fb-mega-grid" v-if="megaCards(item).length">
+                <a class="fb-mega-card" v-for="(sub, sk) in megaCards(item)" :key="'ps' + sk" :href="sub.file_address">
+                  <img v-if="sub.icon" :src="sub.icon" alt="">
+                  <div style="min-width:0;">
+                    <div class="t">{{ sub._name || sub.name }}</div>
+                    <div class="d fb-ell1" v-if="sub.description">{{ sub.description }}</div>
+                  </div>
+                </a>
+              </div>
+
+              <div class="fb-mega-empty" v-else>
+                <svg viewBox="0 0 24 24" fill="none"><path d="M3.6 8.4 12 4l8.4 4.4v7.2L12 20l-8.4-4.4V8.4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M3.6 8.4 12 12.8l8.4-4.4M12 12.8V20" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+                <p class="fb-mega-empty-title">该分组暂未上架商品</p>
+                <p class="fb-mega-empty-sub">可先浏览其它分组，或联系我们获取专属方案</p>
+                <a class="fb-mega-empty-btn" :href="megaActive(item) && megaActive(item).file_address">进入该分组</a>
+              </div>
+            </div>
+          </template>
+          <template v-else>
+            <div class="fb-mega-side">
+              <div class="fb-mega-cat" v-for="(child, j) in item.children" :key="j"
+                   :class="{ 'is-active': megaCat === j }"
+                   @mouseenter="megaCat = j">
+                <span>{{ child._name }}<i class="fb-hot-badge fb-hot-badge--sm" v-if="child._hot">HOT</i></span>
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </div>
+            <div class="fb-mega-main">
+              <span class="fb-mega-close" @click="openIndex = -1">✕</span>
+              <div class="fb-mega-grid">
+                <a class="fb-mega-card" v-for="(child, j) in item.children" :key="'c' + j"
+                   :class="{ 'is-active': megaCat === j }" :href="child.file_address"
+                   :target="child.blank == 1 ? '_blank' : false">
+                  <img v-if="child.icon" :src="child.icon" alt="">
+                  <div style="min-width:0;">
+                    <div class="t">{{ child._name }}<i class="fb-hot-badge fb-hot-badge--sm" v-if="child._hot">HOT</i></div>
+                    <div class="d fb-ell1" v-if="child.description">{{ child.description }}</div>
+                  </div>
+                </a>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </nav>
+
+    <div class="fb-header-right">
+      <div class="fb-lang" :class="{ 'is-open': langOpen }">
+        <span class="fb-header-link" @click="langOpen = !langOpen">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none"><circle cx="12" cy="12" r="8.6" stroke="currentColor" stroke-width="1.6"/><path d="M3.4 12h17.2M12 3.4c2.6 2.4 3.9 5.3 3.9 8.6s-1.3 6.2-3.9 8.6c-2.6-2.4-3.9-5.3-3.9-8.6s1.3-6.2 3.9-8.6z" stroke="currentColor" stroke-width="1.6"/></svg>
+          中国站
+          <span class="iconfont icon-bottom"></span>
+        </span>
+        <div class="fb-lang-menu">
+          <a href="javascript:;" class="is-current" @click="setLang('zh-cn')">🇨🇳 中国站（简体）</a>
+          <a href="javascript:;" @click="setLang('zh-hk')">🇭🇰 中國站（繁體）</a>
+        </div>
+      </div>
+
+      <a class="fb-header-link fb-header-link--doc" href="/document.html">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        文档中心
+      </a>
+      <a class="fb-header-link" :href="consoleUrl">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none"><rect x="3.5" y="4.5" width="17" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 20h8M12 16.5V20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        控制台
+      </a>
+
+      <div class="fb-login-zone" v-cloak>
+        <template v-if="!logged">
+          <a class="fb-header-link" href="javascript:;" @click="login">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none"><path d="M14 4h4a1.5 1.5 0 011.5 1.5v13A1.5 1.5 0 0118 20h-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M11 8l-4 4 4 4M7 12h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            登录
+          </a>
+          <a class="fb-register-btn" href="javascript:;" @click="regist">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 10l8-5 8 5v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M4 10h16M9.5 14.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            免费注册
+          </a>
+        </template>
+        <template v-else>
+          <div class="fb-user" :class="{ isOpen: userMenu }">
+            <div class="fb-user-chip" @click="toggleUserMenu">
+              <span class="fb-avatar" :style="{ background: avatarBg }">{{ firstName }}</span>
+              <span class="fb-user-name fb-ell1">{{ username }}</span>
+            </div>
+            <div class="fb-user-menu">
+              <a href="javascript:;" @click="cart">购物车</a>
+              <a href="javascript:;" @click="account">账户信息
+                <span class="fb-cert-badge fb-cert-badge--no" v-if="certified === false">未实名</span>
+                <span class="fb-cert-badge fb-cert-badge--ok" v-else-if="certified === true">已实名</span>
+              </a>
+              <a href="javascript:;" @click="finance">未付款订单</a>
+              <a href="javascript:;" @click="ticket">我的工单</a>
+              <a href="javascript:;" @click="logout">退出账户</a>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <button class="fb-burger" type="button" @click="drawer = true" aria-label="菜单">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 移动端抽屉（保留在 Vue 挂载点内） -->
+  <div class="fb-drawer-mask" :class="{ 'is-open': drawer }" @click="drawer = false"></div>
+  <div class="fb-drawer" :class="{ 'is-open': drawer }" v-cloak>
+    <div class="fb-drawer-head">
+      <a class="fb-logo" href="index.html">
+        <img src="{$data.config['official_website_logo'] ?? ''}" alt="logo">
+      </a>
+      <button class="fb-burger" type="button" @click="drawer = false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="fb-drawer-body">
+      <div class="fb-drawer-group" v-for="(item, i) in navItems" :key="i" :class="{ 'is-open': drawerGroup === i }">
+        <div class="fb-drawer-item" @click="drawerNav(item, i)">
+          <a v-if="item.file_address" :href="item.file_address">{{ item._name }}
+            <i class="fb-hot-badge" v-if="item._hot">HOT</i></a>
+          <template v-else>{{ item._name }}</template>
+          <span class="iconfont icon-bottom" v-if="hasChildren(item)"></span>
+        </div>
+        <div class="fb-drawer-sub" v-if="hasChildren(item)">
+          <a v-for="child in item.children" :key="child.id || child.name" :href="child.file_address"><i class="fb-mega-tag" v-if="groupParts(child).p">{{ groupParts(child).p }}</i>{{ groupParts(child).n }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,19 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Runtime / logs
+runtime/
+*.log
+
+# Dependencies / build artifacts
+node_modules/
+vendor/
+dist/
+
+# Uploaded content (not part of the theme source)
+public/upload/

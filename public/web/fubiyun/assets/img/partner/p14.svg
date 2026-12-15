@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="190" height="56" viewBox="0 0 190 56">
+  <g transform="translate(2,7)">
+    <path d="M5 26C12 12 20 8 37 8c-4 6-9 9-14 10 3 0 6-.4 9-2-2 8-10 12-17 12l-10-2z" fill="#37474f"/><path d="M8 32c8 2 18 0 24-6" stroke="#37474f" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"/>
+  </g>
+  <text x="46" y="27" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="17" font-weight="700" fill="#25324a">长风网络</text>
+  <text x="46.5" y="43" font-family="Arial,Helvetica,sans-serif" font-size="9" letter-spacing="2.6" fill="#546e7a">CHANGFENG</text>
+</svg>

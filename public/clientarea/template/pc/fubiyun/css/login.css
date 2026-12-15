@@ -1,0 +1,888 @@
+/* ============ Fubiyun 登录页（盒子云风格） ============ */
+[v-cloak] {
+  display: none !important;
+}
+
+.lang-option {
+  display: flex;
+  align-items: center;
+  column-gap: 5px;
+}
+
+.lang-option .lang-img {
+  width: 30px;
+  height: 20px;
+}
+
+#login {
+  min-height: 100vh;
+}
+
+/* 全屏浅灰蓝渐变 + 斜向光线 */
+.fb-login {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #f3f5f8 0%, #e8ecf2 100%);
+  overflow: hidden;
+}
+
+.fb-lg-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 72%;
+  height: 88%;
+  pointer-events: none;
+}
+
+.fb-art-cube {
+  animation: fb-cube-float 4.5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes fb-cube-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+
+.fb-login::after {
+  content: "";
+  position: absolute;
+  right: -120px;
+  bottom: -140px;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(93, 155, 255, .3), rgba(93, 155, 255, 0) 68%);
+  pointer-events: none;
+}
+
+/* 顶栏 */
+.fb-lg-head {
+  position: relative;
+  z-index: 3;
+  height: 76px;
+  padding: 0 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fb-lg-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1c2330;
+}
+
+.fb-lg-logo-img {
+  height: 34px;
+  max-width: 190px;
+  object-fit: contain;
+  display: block;
+}
+
+.fb-lg-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.lang-box {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  color: #5a6478;
+}
+
+.lang-box span {
+  cursor: pointer;
+}
+
+.lang-box span.active,
+.lang-box span:hover {
+  color: #1677ff;
+}
+
+.fb-lg-back {
+  background: #1677ff !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+}
+
+.fb-lg-back a {
+  color: #fff;
+}
+
+/* 主区 */
+.fb-lg-main {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 110px;
+  padding: 11vh 44px 40px 16vw;
+}
+
+/* 左侧白色卡片 */
+.fb-lg-card {
+  position: relative;
+  width: 452px;
+  background: #fff;
+  box-shadow: 0 12px 44px rgba(30, 50, 90, .12);
+  padding: 46px 44px 42px;
+  border-radius: 0;
+}
+
+.fb-lg-forget {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 34px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  background: linear-gradient(135deg, #1981FF, #095FF0);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  padding-right: 26px;
+}
+
+.fb-lg-forget:hover {
+  filter: brightness(1.08);
+}
+
+.login-text-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1c2330;
+}
+
+.login-text-regist {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #7a8496;
+}
+
+.login-text-regist a {
+  color: #1677ff;
+  cursor: pointer;
+  margin-left: 4px;
+}
+
+/* 表单（覆盖 element 默认观感为方角蓝） */
+.login-form {
+  margin-top: 30px;
+}
+
+.login-top {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.login-email,
+.login-phone {
+  padding: 9px 16px;
+  background: #fff;
+  color: #5a6478;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid #e2e6ee;
+  transition: all .2s;
+}
+
+.login-email.active,
+.login-phone.active {
+  background: #fff;
+  color: #1c2330;
+  font-weight: 600;
+  border-color: #d7dce5;
+  box-shadow: 0 2px 8px rgba(20, 40, 80, .08);
+}
+
+.form-item {
+  margin-bottom: 18px;
+}
+
+.form-item .el-input__inner {
+  border-radius: 2px;
+  height: 44px;
+  line-height: 44px;
+  border-color: #e2e6ee;
+}
+
+.form-item .el-input__inner:focus {
+  border-color: #1677ff;
+}
+
+.login-btn {
+  width: 100%;
+  height: 46px;
+  background: #1677ff !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  font-size: 15px !important;
+  letter-spacing: 6px;
+}
+
+.login-btn:hover {
+  background: #3c8cff !important;
+}
+
+.pass-btn {
+  width: 100%;
+  margin: 0 !important;
+  margin-top: 12px !important;
+  border-radius: 2px !important;
+}
+
+.rember-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rember-item .read-text a {
+  color: #1677ff;
+  cursor: pointer;
+}
+
+.rember-item > span:last-child {
+  margin-left: auto;
+}
+
+.rember-item > span:last-child a {
+  color: #1677ff;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.code-item {
+  display: flex;
+  gap: 10px;
+}
+
+.code-item .code-btn {
+  border-radius: 2px;
+}
+
+.line-item .text {
+  font-size: 12px;
+  color: #97a0b2;
+}
+
+.login-type {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.oauth-item {
+  cursor: pointer;
+}
+
+.oauth-img {
+  width: 34px;
+  height: 34px;
+}
+
+.qr-code {
+  position: absolute;
+  top: 44px;
+  right: 40px;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #5a6478;
+  transition: color .2s;
+}
+
+.qr-code:hover {
+  color: #1677ff;
+}
+
+.qr-box-img img {
+  width: 180px;
+  height: 180px;
+}
+
+/* 右侧宣传区 */
+.fb-lg-promo {
+  max-width: 480px;
+}
+
+.fb-lg-promo h2 {
+  font-size: 36px;
+  line-height: 1.5;
+  color: #111827;
+  font-weight: 800;
+  letter-spacing: .5px;
+}
+
+.fb-lg-promo-desc {
+  margin-top: 26px;
+  font-size: 15px;
+  color: #3d4757;
+  line-height: 2;
+}
+
+.fb-lg-promo-btn {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 30px;
+  height: 46px;
+  padding: 0 30px;
+  background: #fff;
+  border: 1px solid #1677ff;
+  color: #1677ff;
+  font-size: 15px;
+  transition: all .25s;
+}
+
+.fb-lg-promo-btn:hover {
+  background: #1677ff;
+  color: #fff;
+}
+
+/* 底部备案 */
+.fb-lg-foot {
+  position: relative;
+  z-index: 2;
+  padding: 18px 0 26px;
+  text-align: center;
+  font-size: 12px;
+  color: #97a0b2;
+}
+
+/* loading 动画保留 */
+#mainLoading {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ddr {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #1677ff;
+  margin: 0 5px;
+  animation: fb-ddr 1s ease-in-out infinite;
+}
+
+.ddr2 { animation-delay: .12s; background: #4d9dff; }
+.ddr3 { animation-delay: .24s; background: #79b8ff; }
+.ddr4 { animation-delay: .36s; background: #a6d0ff; }
+.ddr5 { animation-delay: .48s; background: #cfe4ff; }
+
+@keyframes fb-ddr {
+  0%, 100% { transform: translateY(0); opacity: .5; }
+  50% { transform: translateY(-12px); opacity: 1; }
+}
+
+/* ---------- 移动端 ---------- */
+@media (max-height: 780px) {
+  .fb-login, #regist, #login, body { height: auto !important; min-height: 100vh; overflow: visible !important; }
+}
+
+/* ---- 紧凑表单（1:1 盒子云密度） ---- */
+.fb-lg-main {
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.fb-lg-card {
+  width: 496px !important;
+  padding: 38px 46px 34px !important;
+  max-height: calc(100vh - 150px);
+  overflow: hidden;
+}
+
+.fb-login .login-text-title {
+  font-size: 26px !important;
+}
+
+.fb-login .login-text-regist {
+  margin-top: 4px !important;
+}
+
+.fb-login .login-form {
+  margin-top: 22px !important;
+}
+
+.fb-login .login-top {
+  margin-bottom: 16px !important;
+}
+
+.fb-login .form-item {
+  margin-bottom: 14px !important;
+}
+
+.fb-login .el-form-item {
+  margin-bottom: 14px !important;
+}
+
+.fb-login .form-item .el-input__inner {
+  height: 42px !important;
+  line-height: 42px !important;
+}
+
+.fb-login .login-btn {
+  height: 44px !important;
+  letter-spacing: 8px;
+  font-size: 15px !important;
+}
+
+.fb-login .pass-btn {
+  margin-top: 12px !important;
+}
+
+.fb-login .custom-form {
+  margin-top: 0 !important;
+}
+
+.fb-login .password-rule-popover {
+  position: absolute;
+  z-index: 10;
+}
+
+.fb-login .code-item {
+  gap: 10px;
+}
+
+.fb-login .rember-item {
+  margin: 2px 0 16px !important;
+}
+
+.fb-login .read-item {
+  margin-bottom: 14px !important;
+}
+
+.fb-login .line-item {
+  margin: 10px 0 !important;
+}
+
+.fb-login .login-type {
+  margin-bottom: 0 !important;
+}
+
+.fb-login .oauth-img {
+  width: 30px;
+  height: 30px;
+}
+
+.fb-lg-head {
+  height: 64px !important;
+}
+
+.fb-lg-foot {
+  padding: 12px 0 18px !important;
+}
+
+.fb-lg-promo h2 {
+  font-size: 32px !important;
+}
+
+.fb-lg-promo-desc {
+  margin-top: 20px !important;
+}
+
+.fb-lg-promo-btn {
+  margin-top: 26px !important;
+  height: 44px !important;
+}
+
+.fb-lg-promo {
+  max-width: 440px;
+}
+
+
+/* ---- 二次压缩：确保一屏完整展示 ---- */
+.fb-lg-head {
+  height: 58px !important;
+}
+
+.fb-lg-foot {
+  padding: 8px 0 12px !important;
+}
+
+.fb-lg-card {
+  max-height: calc(100vh - 118px) !important;
+  padding: 28px 44px 24px !important;
+}
+
+.fb-login .login-text-title {
+  font-size: 24px !important;
+}
+
+.fb-login .login-text-regist {
+  margin-top: 2px !important;
+}
+
+.fb-login .login-form {
+  margin-top: 16px !important;
+}
+
+.fb-login .login-top {
+  margin-bottom: 12px !important;
+}
+
+.fb-login .login-email,
+.fb-login .login-phone {
+  padding: 7px 14px !important;
+}
+
+.fb-login .form-item {
+  margin-bottom: 12px !important;
+}
+
+.fb-login .el-form-item {
+  margin-bottom: 12px !important;
+}
+
+.fb-login .form-item .el-input__inner {
+  height: 40px !important;
+  line-height: 40px !important;
+}
+
+.fb-login .login-btn {
+  height: 42px !important;
+}
+
+.fb-login .code-item .code-btn .el-button,
+.fb-login .code-item button {
+  height: 40px !important;
+}
+
+.fb-login .rember-item {
+  margin: 0 0 12px !important;
+}
+
+.fb-login .read-item {
+  margin-bottom: 10px !important;
+}
+
+.fb-login .read-text {
+  font-size: 12px !important;
+}
+
+.fb-login .read-text a {
+  font-size: 12px !important;
+}
+
+.fb-login .fb-lg-forget {
+  height: 30px;
+  font-size: 12px;
+  padding-right: 22px;
+}
+
+/* 防自动填充诱饵输入框隐藏（default 原规则，重写时丢失导致每项多占 77px） */
+.empty-input {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+  left: -9999px;
+}
+
+/* 消除 inline-block 基线空隙（el-input 上方多出的空白行） */
+.fb-login .form-item {
+  position: relative;
+}
+
+.fb-login .form-item .el-input:not(.el-input-group) {
+  display: block;
+}
+
+.fb-login .form-item .read-text,
+.fb-login .form-item .el-checkbox,
+.fb-login .rember-item span,
+.fb-login .read-item span {
+  line-height: 1.6;
+}
+
+/* ---- 盒模型统一（修复页头/主区 100%+padding 溢出） ---- */
+.fb-login,
+.fb-login * {
+  box-sizing: border-box !important;
+}
+
+
+
+/* 协议行单行 */
+.fb-login .rember-item .read-text,
+.fb-login .read-item .read-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 卡片加宽对齐盒子云 */
+.fb-lg-card {
+  width: 540px !important;
+}
+
+/* +86 组：flex 强制同行（table 方案被 Element 内部样式覆盖） */
+html .fb-login .input-with-select {
+  display: flex !important;
+  align-items: stretch;
+}
+
+.fb-login .input-with-select .el-input-group__prepend {
+  display: flex !important;
+  align-items: center;
+  width: 74px !important;
+  flex-shrink: 0;
+  height: auto !important;
+  min-height: 40px;
+  padding: 0 6px 0 10px !important;
+  background: #f5f7fa !important;
+}
+
+.fb-login .input-with-select .el-input-group__prepend .el-select {
+  width: 100%;
+}
+
+.fb-login .input-with-select .el-input-group__prepend .el-input__inner {
+  height: 36px !important;
+  line-height: 36px !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  text-align: left;
+}
+
+.fb-login .input-with-select > .el-input__inner {
+  display: block !important;
+  flex: 1 !important;
+  width: auto !important;
+  flex-basis: 0;
+  min-width: 0;
+}
+
+/* ---- 修复大字号继承导致的行盒空隙（按钮上下分散的根因） ---- */
+.fb-login {
+  font-size: 14px;
+}
+
+.fb-login .form-item {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.fb-login .login-top,
+.fb-login .login-text,
+.fb-login .fb-lg-right,
+.fb-login .fb-lg-logo {
+  font-size: 14px;
+}
+
+.fb-login .el-alert {
+  padding: 8px 16px !important;
+}
+
+.fb-login .el-alert__title {
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+}
+
+.fb-login .login-btn,
+.fb-login .pass-btn {
+  line-height: 1;
+}
+
+/* +86 前缀文字居中（灰色区域内水平垂直居中，不贴边） */
+.fb-login .input-with-select .el-input-group__prepend .el-input__inner {
+  text-align: center !important;
+  padding: 0 2px 0 10px !important;
+}
+
+.fb-login .input-with-select .el-input-group__prepend .el-select .el-input {
+  width: 100%;
+}
+
+.fb-login .input-with-select .el-input-group__prepend .el-input__suffix {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 登录页双 tab 与注册页同款密度 */
+.fb-login .login-email,
+.fb-login .login-phone {
+  padding: 8px 16px !important;
+}
+
+/* ---- 手机端（盒子云版式：纯白全屏、隐宣传区/插画、全宽表单） ---- */
+@media (max-width: 900px) {
+  .fb-login {
+    background: #fff !important;
+    height: auto !important;
+    min-height: 100vh;
+    overflow: visible !important;
+  }
+
+  .fb-login::after,
+  .fb-lg-art,
+  .fb-lg-promo,
+  .fb-lg-forget {
+    display: none !important;
+  }
+
+  #regist, #login, #forget {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body {
+    overflow: visible !important;
+    height: auto !important;
+    background: #fff;
+  }
+
+  .fb-lg-head {
+    height: 64px !important;
+    padding: 0 24px !important;
+  }
+
+  .fb-lg-logo svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .fb-lg-logo-img {
+    height: 38px;
+    max-width: 170px;
+  }
+
+  .fb-lg-logo span {
+    font-size: 20px;
+  }
+
+  .fb-lg-main {
+    display: block !important;
+    padding: 6px 30px 60px !important;
+  }
+
+  .fb-lg-card {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .fb-lg-forget-link,
+  .fb-m-forget {
+    display: inline;
+  }
+
+  .login-text-title {
+    font-size: 28px !important;
+    font-weight: 700;
+  }
+
+  .login-text-regist {
+    margin-top: 10px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between !important;
+    font-size: 14px !important;
+  }
+
+  .fb-m-forget {
+    color: #5a6478 !important;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .fb-m-forget:hover {
+    color: #1677ff;
+  }
+
+  .login-form {
+    margin-top: 26px !important;
+  }
+
+  .login-top {
+    margin-bottom: 18px !important;
+  }
+
+  .login-email,
+  .login-phone {
+    padding: 9px 16px !important;
+  }
+
+  .form-item {
+    margin-bottom: 16px !important;
+  }
+
+  .form-item .el-input__inner {
+    height: 44px !important;
+    line-height: 44px !important;
+  }
+
+  .login-btn {
+    height: 46px !important;
+    font-size: 15px !important;
+  }
+
+  .fb-lg-foot {
+    padding: 10px 0 24px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .login-text-regist {
+    justify-content: flex-start !important;
+    gap: 6px;
+  }
+
+  .fb-m-forget {
+    margin-left: auto !important;
+  }
+
+  .fb-login .rember-item .el-checkbox {
+    margin-right: 4px;
+  }
+}
+
+/* 移动端忘记密码链接：桌面隐藏（仅 <=900px 显示） */
+.fb-m-forget {
+  display: none;
+}
+
+/* 协议行：checkbox 与文字紧凑左对齐 */
+.fb-login .rember-item {
+  gap: 6px;
+}
+
+.fb-login .rember-item .read-text {
+  padding: 0 !important;
+  margin: 0 !important;
+  text-align: left;
+  display: inline;
+  flex: 1;
+}

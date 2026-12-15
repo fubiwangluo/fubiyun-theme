@@ -1,0 +1,42 @@
+{include file="header"}
+<!-- 当前页面资源 -->
+<link rel="stylesheet" href="/web/fubiyun/css/page.css">
+<script defer src="/web/fubiyun/js/page.js"></script>
+</head>
+
+<body class="fb-body fb-page-doc-result">
+  {include file="public/header"}
+
+  <main>
+    <div class="fb-page-head">
+      <div class="fb-container">
+        <h1>搜索结果</h1>
+        <div class="fb-crumb">当前位置：<a href="index.html">首页</a> / <a href="document.html">帮助文档</a> / 搜索</div>
+      </div>
+    </div>
+
+    <section class="fb-section" style="padding-top:48px;">
+      <div class="fb-container" style="max-width:920px;">
+        <div id="fbDocResult" class="fb-list-card" style="padding:10px 30px;" v-cloak>
+          <template v-if="loading">
+            <div class="fb-skeleton" style="height:26px;margin:20px 0;" v-for="n in 5" :key="n"></div>
+          </template>
+          <template v-else-if="items.length">
+            <div v-for="g in items" :key="g.id">
+              <div v-for="h in g.helps" :key="h.id">
+                <a class="fb-doc-result-item" :href="'/plugin/26/helpTotal.htm?id=' + h.id">
+                  <h4>{{ h.title }}</h4>
+                  <p>所属分类：{{ g.name }}</p>
+                </a>
+              </div>
+            </div>
+          </template>
+          <p v-else class="fb-list-empty">未找到与“{{ keywords }}”相关的文档，换个关键词试试</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {include file="footer"}
+</body>
+</html>

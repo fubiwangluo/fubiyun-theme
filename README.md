@@ -1,0 +1,275 @@
+# Fubiyun 主题
+
+Fubiyun 是一套面向 **智简魔方（ZJMF 10.7.x）** 的官网主题 + 会员中心皮肤 + 产品中心模板 + 独立管理控制台。
+
+设计风格轻量、克制，采用编辑排版与液态玻璃视觉语言；官网包含首页、新闻、公告、关于我们、联系我们、文档中心、解决方案等页面；配套控制台可管理首页轮播/六宫格、网站设置、Logo/Favicon、页脚备案、联系方式、资质荣誉、新闻公告与 SEO。
+
+> 本项目不包含智简魔方（ZJMF）本体，仅包含主题、皮肤、控制台前端页面与配套插件。使用前请自行安装并授权 ZJMF 10.7.x。
+
+![Fubiyun 官网主题预览](public/web/fubiyun/theme.jpg)
+
+## 功能特性
+
+### 官网主题 `public/web/fubiyun`
+
+- 首页：轮播图 + 六宫格入口 + 机房漫游区块
+- 新闻：列表、分类、详情
+- 公告：列表、详情
+- 关于我们：品牌介绍、服务保障、机房地图、资质与荣誉
+- 联系我们：电话、邮箱、地址、企业微信二维码、咨询表单
+- 文档中心、解决方案、搜索页
+- 顶部导航 + 产品中心下拉菜单（数据来自系统产品分组）
+- 移动端抽屉菜单
+- 首页公告弹窗
+- 页面 SEO 可配置
+- 页面文案可配置
+- 全站 Logo / Favicon 统一配置
+
+### 会员中心皮肤 `public/clientarea/template/pc/fubiyun`
+
+- 登录、注册、忘记密码、OAuth 授权页
+- 会员中心首页 `public/home/template/pc/fubiyun`
+- 账户、财务、订单、产品、安全、工单等页面
+- 液态玻璃视觉：`css/fb-center-last.css` + `js/fb-liquid-glass.js`
+- 全站统一 Logo / Favicon
+- 登录、注册、忘记密码页 Logo 可由控制台统一配置
+
+### 产品中心 / 购物车 `public/cart/template/pc/fubiyun`
+
+- 商品列表 `/cart/goodsList.htm`
+- 商品详情 / 订购页
+- 购物车
+- 结算页
+
+### 独立管理控制台 `public/fubiyun`
+
+- **首页设置**：轮播图、六宫格入口
+- **网站设置**：基础设置（网站 Logo、Favicon、网站名称、企业名称）、页脚设置、联系我们、关于我们（含资质与荣誉）、新闻动态、公告页
+- **导航管理**：支持一/二级导航排序，产品中心支持「下拉菜单 / 按钮跳转」
+- **新闻与公告**：新闻、公告、首页公告弹窗
+- **SEO 设置**：首页、新闻页、关于我们
+- 控制台页面以 iframe 形式嵌入控制台框架，保持统一外壳
+
+### 后端插件 `public/plugins/addon/fubi_console`
+
+- 插件名：`FubiConsole`
+- 自动创建并维护 6 张 `fubi_*` 数据表
+- 提供前台公开接口和后台管理接口
+
+## 环境要求
+
+- 智简魔方 ZJMF 10.7.x
+- PHP 7.4
+- MySQL 5.7+
+- Nginx（站点根目录指向 `public`）
+- PHP 扩展：`pdo_mysql`、`mbstring`、`curl`、`json`、`openssl`、`fileinfo`
+- 建议安装的 ZJMF 官方插件：
+  - `IdcsmartNews` 新闻中心
+  - `IdcsmartAnnouncement` 公告中心
+  - `IdcsmartTicket` 用户工单
+
+## 目录结构
+
+```text
+fubiyun-theme/
+├── LICENSE
+├── README.md
+├── NOTICE.md
+├── docs/
+│   ├── FUBIYUN_THEME.md          完整技术说明
+│   └── nginx.conf.example        Nginx 参考配置
+├── sql/
+│   └── fubi_console.sql          fubi_* 表结构与默认数据
+└── public/                       对应 ZJMF 站点 public/ 目录
+    ├── web/fubiyun/              官网主题
+    ├── home/template/pc/fubiyun/ 会员中心首页模板
+    ├── clientarea/template/pc/fubiyun/ 会员中心通用模板
+    ├── cart/template/pc/fubiyun/ 产品中心 / 购物车模板
+    ├── fubiyun/                  独立控制台前端
+    └── plugins/addon/fubi_console/ 控制台后端插件
+```
+
+## 安装步骤
+
+### 1. 复制文件
+
+把仓库里的 `public/` 目录合并复制到 ZJMF 站点的 `public/` 目录下：
+
+```bash
+SITE=/path/to/zjmf
+
+cp -a public/web/fubiyun                       $SITE/public/web/
+cp -a public/home/template/pc/fubiyun           $SITE/public/home/template/pc/
+cp -a public/clientarea/template/pc/fubiyun     $SITE/public/clientarea/template/pc/
+cp -a public/cart/template/pc/fubiyun           $SITE/public/cart/template/pc/
+cp -a public/fubiyun                            $SITE/public/
+cp -a public/plugins/addon/fubi_console         $SITE/public/plugins/addon/
+```
+
+上传图片默认保存到：
+
+```text
+public/upload/common/default/
+```
+
+### 2. 设置权限
+
+假设 PHP-FPM / Nginx 运行用户为 `www`：
+
+```bash
+chown -R www:www $SITE/public/web/fubiyun
+chown -R www:www $SITE/public/home/template/pc/fubiyun
+chown -R www:www $SITE/public/clientarea/template/pc/fubiyun
+chown -R www:www $SITE/public/cart/template/pc/fubiyun
+chown -R www:www $SITE/public/fubiyun
+chown -R www:www $SITE/public/plugins/addon/fubi_console
+chown -R www:www $SITE/public/upload
+chown -R www:www $SITE/public/runtime
+```
+
+### 3. 安装并启用插件
+
+登录 ZJMF 后台：
+
+**应用 → 应用列表 → Fubiyun 控制台配置 → 安装 / 启用**
+
+插件安装时会自动创建以下数据表：
+
+```text
+fubi_carousel
+fubi_home_grid
+fubi_home_notice
+fubi_seo
+fubi_site_text
+fubi_honor
+```
+
+也可以手动导入 `sql/fubi_console.sql`（已包含建表语句和默认数据）。
+
+### 4. 启用主题
+
+在后台主题设置中选择 `Fubiyun`，或直接修改数据库配置：
+
+```sql
+UPDATE idcsmart_configuration
+SET value = 'fubiyun'
+WHERE setting IN ('web_theme','home_theme','clientarea_theme','cart_theme');
+```
+
+对应关系：
+
+| 配置项 | 作用 |
+|---|---|
+| `web_theme` | 官网主题 |
+| `home_theme` | 会员中心首页模板 |
+| `clientarea_theme` | 会员中心通用模板 |
+| `cart_theme` | 产品中心 / 购物车模板 |
+
+### 5. Nginx 配置
+
+站点根目录指向 ZJMF 的 `public`：
+
+```nginx
+root /path/to/zjmf/public;
+```
+
+并加入独立控制台不缓存规则，参考 `docs/nginx.conf.example`。
+
+### 6. 初始化控制台
+
+打开：
+
+```text
+https://your-domain.com/fubiyun/
+```
+
+使用 ZJMF 后台管理员账号登录，然后配置：
+
+1. **前台内容 → 导航管理**
+   - 首页 `/index.html`
+   - 产品中心 `/cart/goodsList.htm` 或 `product-menu`
+   - 新闻动态 `/news.html`
+   - 关于我们 `/about.html`
+   - 联系我们 `/contact.html`
+2. **前台内容 → 首页设置**：轮播图、六宫格
+3. **前台内容 → 网站设置**：Logo、Favicon、页脚、联系方式、关于我们、资质荣誉
+4. **前台内容 → 新闻与公告**：新闻、公告、首页公告弹窗
+5. **前台内容 → SEO 设置**：首页、新闻页、关于我们
+6. **产品管理 → 产品分组**：维护产品分组
+
+## 数据表
+
+| 表 | 说明 |
+|---|---|
+| `fubi_carousel` | 首页轮播图 |
+| `fubi_home_grid` | 首页六宫格入口 |
+| `fubi_home_notice` | 首页公告弹窗 |
+| `fubi_seo` | 页面 SEO |
+| `fubi_site_text` | 页面文案、网站 Favicon |
+| `fubi_honor` | 资质与荣誉 |
+
+系统配置复用 `idcsmart_configuration`，导航复用 `idcsmart_web_nav`，产品分组复用 `idcsmart_product_group`，新闻/公告复用系统插件表。
+
+## 控制台页面
+
+| 页面 | 文件 | 路由 |
+|---|---|---|
+| 新闻与公告 | `public/fubiyun/content.html` | `#/content/news` |
+| 首页设置 | `public/fubiyun/carousel.html` | `#/content/home-v2` |
+| 网站设置 | `public/fubiyun/settings.html` | `#/content/settings` |
+
+控制台入口文件 `public/fubiyun/index.html` 与 `assets/` 是独立控制台外壳。页面通过 `?embed=1` 隐藏自带顶栏，嵌入控制台 iframe 显示。
+
+## 接口说明
+
+### 前台公开接口
+
+```text
+GET /console/v1/fubi_console/config
+GET /console/v1/fubi_console/carousel
+GET /console/v1/fubi_console/grid
+GET /console/v1/fubi_console/notice
+GET /console/v1/fubi_console/site_settings
+GET /console/v1/fubi_console/honors
+```
+
+### 后台接口
+
+```text
+GET/PUT   /{DIR_ADMIN}/v1/fubi_console/carousel
+GET/PUT   /{DIR_ADMIN}/v1/fubi_console/grid
+PUT       /{DIR_ADMIN}/v1/fubi_console/seo
+GET/POST  /{DIR_ADMIN}/v1/fubi_console/notice
+GET/POST  /{DIR_ADMIN}/v1/fubi_console/site_settings
+GET/POST  /{DIR_ADMIN}/v1/fubi_console/honors
+GET/POST/DELETE /{DIR_ADMIN}/v1/fubi_console/content/:kind
+POST/DELETE     /{DIR_ADMIN}/v1/fubi_console/content/:kind/type
+```
+
+`{DIR_ADMIN}` 为 ZJMF 安装时生成的后台路径，由 `public/fubiyun/bootstrap.php` 动态注入，不要在代码里写死。
+
+## 文档
+
+- 完整技术说明：[docs/FUBIYUN_THEME.md](docs/FUBIYUN_THEME.md)
+- Nginx 参考配置：[docs/nginx.conf.example](docs/nginx.conf.example)
+
+## 第三方组件
+
+本项目内置或使用了以下第三方组件/素材，详见 [NOTICE.md](NOTICE.md)：
+
+- Vue 2.6.10（MIT）
+- Axios 0.27.2（MIT）
+- Swiper 8.4.6（MIT）
+- Vuesax 4.0.1-alpha.24（MIT）
+- Element UI（MIT）
+- 其他图标、字体与插画素材见 NOTICE
+
+## 许可证
+
+本项目基于 [MIT License](LICENSE) 开源。
+
+## 说明
+
+- 本项目面向智简魔方 ZJMF 10.7.x，需配合已安装并授权的 ZJMF 使用。
+- 智简魔方本体、官方插件及其后台管理前端不包含在本仓库的授权范围内；`public/fubiyun/assets/` 控制台外壳用于与 ZJMF 配套使用。
+- 使用本项目前请自行确认已获得 ZJMF 及相关第三方组件的合法授权。

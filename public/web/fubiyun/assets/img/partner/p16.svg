@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="190" height="56" viewBox="0 0 190 56">
+  <g transform="translate(2,7)">
+    <rect x="10" y="10" width="22" height="22" rx="4" fill="none" stroke="#283593" stroke-width="3.4"/><rect x="17" y="17" width="8" height="8" rx="1.6" fill="#283593"/><path d="M15 10V4M21 10V4M27 10V4M15 38v-6M21 38v-6M27 38v-6M10 15H4M10 21H4M10 27H4M38 15h-6M38 21h-6M38 27h-6" stroke="#283593" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+  <text x="46" y="27" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="17" font-weight="700" fill="#25324a">九天算力</text>
+  <text x="46.5" y="43" font-family="Arial,Helvetica,sans-serif" font-size="9" letter-spacing="2.6" fill="#5c6bc0">JIUTIAN AI</text>
+</svg>

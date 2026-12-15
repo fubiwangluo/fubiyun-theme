@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("fb-embed");</script>
+  <title>首页设置 - Fubiyun 控制台</title>
+  <link rel="icon" href="/fubiyun/favicon.svg">
+  <style>
+    :root {
+      --primary: #1677ff;
+      --primary-deep: #095ff0;
+      --ink: #1c2330;
+      --muted: #667085;
+      --line: #e6eaf2;
+      --bg: #f4f6fb;
+      --card: #fff;
+      --danger: #e5484d;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+      padding: 0 24px;
+      background: rgba(255, 255, 255, .86);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; }
+    .brand span { color: var(--muted); font-size: 13px; font-weight: 400; }
+    .back {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: #fff; color: var(--ink);
+      font-size: 13px;
+    }
+    .back:hover { border-color: rgba(22, 119, 255, .4); color: var(--primary); }
+    .wrap { max-width: 1120px; margin: 28px auto 60px; padding: 0 20px; }
+    .card {
+      padding: 24px;
+      margin-bottom: 20px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(31, 55, 110, .05);
+    }
+    .card-head { margin-bottom: 20px; }
+    .card-head h2 { margin: 0; font-size: 20px; }
+    .card-head p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .template-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .template-option { position: relative; cursor: pointer; }
+    .template-option input { position: absolute; opacity: 0; pointer-events: none; }
+    .template-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      transition: .2s;
+    }
+    .template-option input:checked + .template-card {
+      border-color: rgba(22, 119, 255, .55);
+      box-shadow: 0 0 0 4px rgba(22, 119, 255, .10);
+      background: #f8fbff;
+    }
+    .template-preview {
+      display: flex; align-items: center; justify-content: center;
+      height: 96px; margin-bottom: 12px; border-radius: 12px;
+      color: #fff; font-size: 22px; font-weight: 700; letter-spacing: 2px;
+    }
+    .template-preview.classic { background: linear-gradient(135deg, #eef4ff, #dbe8ff); color: #3176ff; }
+    .template-preview.v2 { background: linear-gradient(135deg, #0b2f7a, #2f7bff); }
+    .template-card b { display: block; font-size: 15px; }
+    .template-card span { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
+    .slides { display: flex; flex-direction: column; gap: 14px; }
+    .slide-item {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 18px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fbfcff;
+    }
+    .slide-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #eef2f8;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .slide-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .slide-thumb-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .slide-thumb--mobile {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2.4 / 1;
+      flex: none;
+    }
+    .slide-thumb--mobile .slide-empty { font-size: 11px; line-height: 1.5; text-align: center; }
+    .thumb-tag {
+      position: absolute;
+      left: 5px;
+      top: 5px;
+      z-index: 1;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(28, 35, 48, .72);
+      color: #fff;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+    .slide-hint { color: #98a2b3; font-size: 11px; line-height: 1.6; }
+    .slide-empty { color: #98a2b3; font-size: 12px; }
+    .slide-fields { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .slide-fields label { display: block; font-size: 12px; color: var(--muted); }
+    .slide-fields input[type=text] {
+      display: block;
+      width: 100%;
+      height: 40px;
+      margin-top: 6px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      outline: none;
+    }
+    .slide-fields input[type=text]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(22, 119, 255, .12);
+    }
+    .slide-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .check { display: inline-flex !important; align-items: center; gap: 6px; color: var(--ink) !important; font-size: 13px !important; }
+    .check input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+    /* 六宫格设置 */
+    .grid-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-slot {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fbfcff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .grid-slot-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .grid-slot-no {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+      color: #fff; font-size: 12px; flex: none;
+    }
+    .grid-slot label { display: block; font-size: 12px; color: var(--muted); }
+    .grid-slot input[type=text] {
+      display: block;
+      width: 100%;
+      height: 38px;
+      margin-top: 5px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      outline: none;
+    }
+    .grid-slot input[type=text]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22, 119, 255, .1); }
+    .grid-slot .grid-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .grid-icon-preview {
+      width: 64px; height: 64px; border-radius: 14px;
+      border: 1px solid var(--line); background: #fbfcff;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex: none;
+    }
+    .grid-icon-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .grid-icon-preview span { font-size: 10px; color: #98a2b3; text-align: center; line-height: 1.4; }
+    .grid-slot select {
+      height: 34px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      outline: none;
+    }
+    .grid-slot .check { display: inline-flex !important; align-items: center; gap: 6px; color: var(--ink) !important; font-size: 12px !important; }
+    .grid-slot .check input { width: 15px; height: 15px; accent-color: var(--primary); }
+    @media (max-width: 760px) { .grid-slots { grid-template-columns: 1fr; } }
+
+    .actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 40px; padding: 0 18px; border-radius: 10px;
+      border: 1px solid transparent; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: .2s;
+    }
+    .btn.primary { background: linear-gradient(135deg, var(--primary), var(--primary-deep)); color: #fff; box-shadow: 0 8px 20px rgba(22, 119, 255, .22); }
+    .btn.primary:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(22, 119, 255, .3); }
+    .btn.ghost { background: #fff; border-color: var(--line); color: var(--ink); }
+    .btn.ghost:hover { border-color: rgba(22, 119, 255, .4); color: var(--primary); }
+    .btn.danger { background: #fff; border-color: #f3d1d2; color: var(--danger); }
+    .btn.danger:hover { background: #fff5f5; }
+    .btn.tiny { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12px; }
+    .btn:disabled { opacity: .6; cursor: not-allowed; transform: none !important; }
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; z-index: 50;
+      transform: translate(-50%, 12px);
+      max-width: 90vw;
+      padding: 11px 18px;
+      border-radius: 10px;
+      background: rgba(28, 35, 48, .92);
+      color: #fff;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: .22s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: rgba(190, 40, 45, .95); }
+    .toast.success { background: rgba(12, 130, 88, .95); }
+    .loading { padding: 30px; text-align: center; color: var(--muted); }
+    @media (max-width: 760px) {
+      .template-grid { grid-template-columns: 1fr; }
+      .slide-item { grid-template-columns: 1fr; }
+      .slide-thumb { max-width: 320px; }
+      .topbar { padding: 0 14px; }
+      .brand span { display: none; }
+      .wrap { margin-top: 18px; padding: 0 14px; }
+      .card { padding: 18px; }
+    }
+    .fb-embed .topbar { display: none !important; }
+    .fb-embed .wrap { margin-top: 0; max-width: none; padding: 12px 14px 20px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/fubiyun/favicon.svg" alt="">
+      Fubiyun 控制台 <span>/ 首页设置</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <a class="back" href="/fubiyun/content.html">新闻与公告</a>
+      <a class="back" href="/fubiyun/">← 返回控制台</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div class="card-head">
+        <h2>轮播图</h2>
+        <p>上传图片并填写跳转链接，前台按列表顺序自动轮播。电脑端建议 1600×900（16:9），手机端建议 1200×500（2.4:1），单张不超过 5MB；可单独隐藏、排序或删除。</p>
+      </div>
+      <div id="slides" class="slides">
+        <div class="loading">正在加载…</div>
+      </div>
+      <div class="actions">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
+          <button class="btn ghost" id="addSlide" type="button">+ 添加轮播图</button>
+          <a class="btn ghost" href="/" target="_blank" rel="noopener">预览官网首页 ↗</a>
+        </div>
+        <button class="btn primary" id="save" type="button">保存设置</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>六宫格入口</h2>
+        <p>首页轮播下方的六个入口。每个入口上传一张<b>小图标</b>（显示在卡片左侧），再填写标题、副标题和跳转链接。</p>
+      </div>
+      <div id="gridSlots" class="grid-slots">
+        <div class="loading">正在加载…</div>
+      </div>
+      <div class="actions">
+        <span class="slide-hint">图标建议 200×200 透明 PNG，卡片内显示为 46×46（手机端 26×26）；跳转链接留空则不跳转。</span>
+        <button class="btn primary" id="saveGrid" type="button">保存六宫格</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var apiBase = '';
+      var slides = [];
+      var homeTemplate = 'fubiyun';
+      var gridItems = [];
+      var toastTimer = null;
+
+      var GRID_DEFAULTS = [
+        { slot: 1, title: '百站公益', subtitle: '免费建站扶持计划', url: '/', icon: '', theme: 'pink', show: 1 },
+        { slot: 2, title: '推介计划', subtitle: '推荐好友赚取奖励', url: '/', icon: '', theme: 'blue', show: 1 },
+        { slot: 3, title: '代理加盟', subtitle: '申请成为区域代理', url: '/', icon: '', theme: 'violet', show: 1 },
+        { slot: 4, title: '宝塔面板', subtitle: '服务器管理面板', url: 'https://www.bt.cn/', icon: '', theme: 'cyan', show: 1 },
+        { slot: 5, title: '广告位 1', subtitle: '占位广告位，可在控制台替换', url: '', icon: '', theme: 'orange', show: 1 },
+        { slot: 6, title: '广告位 2', subtitle: '占位广告位，可在控制台替换', url: '', icon: '', theme: 'rose', show: 1 }
+      ];
+
+      var GRID_THEMES = [
+        { value: 'pink', label: '粉紫' },
+        { value: 'blue', label: '蓝青' },
+        { value: 'violet', label: '紫罗兰' },
+        { value: 'cyan', label: '青蓝' },
+        { value: 'orange', label: '橙黄' },
+        { value: 'rose', label: '玫红' }
+      ];
+
+      function $(sel, root) { return (root || document).querySelector(sel); }
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function toast(msg, type) {
+        var el = $('#toast');
+        el.textContent = msg;
+        el.className = 'toast show' + (type ? ' ' + type : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.className = 'toast'; }, 3200);
+      }
+
+      /* 控制台把 JWT 存在 localStorage 的 SOY_token（JSON 字符串） */
+      function adminToken() {
+        try {
+          var raw = localStorage.getItem('SOY_token');
+          if (!raw) return '';
+          var token = JSON.parse(raw);
+          return typeof token === 'string' ? token : '';
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function authHeaders(headers) {
+        headers = headers || {};
+        var token = adminToken();
+        if (token) headers.Authorization = 'Bearer ' + token;
+        return headers;
+      }
+
+      function api(path, options) {
+        options = options || {};
+        var headers = authHeaders(options.headers || {});
+        if (options.body && typeof options.body === 'string') {
+          headers['Content-Type'] = 'application/json';
+        }
+        return fetch(apiBase + path, {
+          method: options.method || 'GET',
+          credentials: 'include',
+          cache: 'no-store',
+          headers: headers,
+          body: options.body
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) === 401 || Number(data.status) === 403) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) !== 200) {
+              throw new Error(data.msg || '请求失败');
+            }
+            return data;
+          });
+        });
+      }
+
+      function render() {
+        var box = $('#slides');
+        if (!slides.length) {
+          box.innerHTML = '<div class="loading">还没有轮播图，点击下方「添加轮播图」开始上传。</div>';
+          return;
+        }
+
+        box.innerHTML = slides.map(function (s, idx) {
+          var thumb = s.img
+            ? '<img src="' + esc(s.img) + '" alt="">'
+            : '<div class="slide-empty">暂无图片</div>';
+          var mobileThumb = s.img_mobile
+            ? '<img src="' + esc(s.img_mobile) + '" alt="">'
+            : '<div class="slide-empty">手机端<br>未上传</div>';
+          return '' +
+            '<div class="slide-item" data-index="' + idx + '">' +
+              '<div class="slide-thumb-wrap">' +
+                '<div class="slide-thumb">' + thumb + '</div>' +
+                '<div class="slide-thumb slide-thumb--mobile">' +
+                  '<span class="thumb-tag">手机端</span>' + mobileThumb +
+                '</div>' +
+              '</div>' +
+              '<div class="slide-fields">' +
+                '<label>标题（选填）' +
+                  '<input type="text" data-field="title" value="' + esc(s.title) + '" placeholder="用于后台识别，例如：香港 CN2 特惠">' +
+                '</label>' +
+                '<label>跳转链接' +
+                  '<input type="text" data-field="url" value="' + esc(s.url) + '" placeholder="https://example.com 或 /cart/goodsList.htm">' +
+                '</label>' +
+                '<div class="slide-row">' +
+                  '<label class="check"><input type="checkbox" data-field="show"' + (s.show ? ' checked' : '') + '> 前台显示</label>' +
+                  '<button class="btn tiny ghost" type="button" data-action="up"' + (idx === 0 ? ' disabled' : '') + '>↑ 上移</button>' +
+                  '<button class="btn tiny ghost" type="button" data-action="down"' + (idx === slides.length - 1 ? ' disabled' : '') + '>↓ 下移</button>' +
+                  '<button class="btn tiny ghost" type="button" data-action="upload">上传电脑端图</button>' +
+                  '<button class="btn tiny ghost" type="button" data-action="upload-mobile">上传手机端图</button>' +
+                  '<button class="btn tiny danger" type="button" data-action="delete">删除</button>' +
+                '</div>' +
+                '<div class="slide-hint">手机端图片选填，建议 1200×500（2.4:1）；不传则手机端使用电脑端图片。</div>' +
+                '<input type="file" accept="image/*" data-upload hidden>' +
+                '<input type="file" accept="image/*" data-upload-mobile hidden>' +
+              '</div>' +
+            '</div>';
+        }).join('');
+
+        Array.prototype.forEach.call(box.querySelectorAll('.slide-item'), function (item) {
+          var idx = Number(item.getAttribute('data-index'));
+          Array.prototype.forEach.call(item.querySelectorAll('[data-field]'), function (input) {
+            var field = input.getAttribute('data-field');
+            var handler = function () {
+              if (field === 'show') {
+                slides[idx].show = input.checked;
+              } else {
+                slides[idx][field] = input.value;
+              }
+            };
+            input.addEventListener('input', handler);
+            input.addEventListener('change', handler);
+          });
+
+          var fileInput = item.querySelector('[data-upload]');
+          var mobileInput = item.querySelector('[data-upload-mobile]');
+          item.querySelector('[data-action="upload"]').addEventListener('click', function () {
+            fileInput.click();
+          });
+          fileInput.addEventListener('change', function () {
+            uploadImage(fileInput.files && fileInput.files[0], idx, 'img');
+          });
+          item.querySelector('[data-action="upload-mobile"]').addEventListener('click', function () {
+            mobileInput.click();
+          });
+          mobileInput.addEventListener('change', function () {
+            uploadImage(mobileInput.files && mobileInput.files[0], idx, 'img_mobile');
+          });
+          item.querySelector('[data-action="up"]').addEventListener('click', function () {
+            if (idx <= 0) return;
+            var current = slides.splice(idx, 1)[0];
+            slides.splice(idx - 1, 0, current);
+            render();
+          });
+          item.querySelector('[data-action="down"]').addEventListener('click', function () {
+            if (idx >= slides.length - 1) return;
+            var current = slides.splice(idx, 1)[0];
+            slides.splice(idx + 1, 0, current);
+            render();
+          });
+          item.querySelector('[data-action="delete"]').addEventListener('click', function () {
+            slides.splice(idx, 1);
+            render();
+          });
+        });
+      }
+
+      function uploadImage(file, idx, field) {
+        if (!file) return;
+        if (!/^image\//.test(file.type)) {
+          toast('请选择图片文件', 'error');
+          return;
+        }
+        field = field || 'img';
+        var fd = new FormData();
+        fd.append('file', file);
+        toast('正在上传…');
+        fetch(apiBase + '/upload', {
+          method: 'POST',
+          credentials: 'include',
+          headers: authHeaders(),
+          body: fd
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) === 401 || Number(data.status) === 403) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) !== 200) throw new Error(data.msg || '上传失败');
+            var url = data.data && (data.data.image_url || data.data.url);
+            if (!url) throw new Error('上传成功但未返回图片地址');
+            slides[idx][field] = url;
+            render();
+            toast((field === 'img_mobile' ? '手机端图片' : '电脑端图片') + '已上传，记得点击保存', 'success');
+          });
+        }).catch(function (err) {
+          toast(err.message || '上传失败', 'error');
+        });
+      }
+
+      function load() {
+        return api('/fubi_console/carousel').then(function (data) {
+          var list = (data.data && data.data.list) || [];
+          slides = list.map(function (s) {
+            return {
+              title: s.title || '',
+              img: s.img || '',
+              img_mobile: s.img_mobile || '',
+              url: s.url || '',
+              show: Number(s.show) === 1
+            };
+          });
+          homeTemplate = 'fubiyun';
+          render();
+        });
+      }
+
+      function save() {
+        var template = 'fubiyun';
+        if (!slides.length) {
+          toast('首页至少需要一张轮播图', 'error');
+          return;
+        }
+        for (var i = 0; i < slides.length; i++) {
+          if (!slides[i].img) {
+            toast('第 ' + (i + 1) + ' 张轮播图还没有上传图片', 'error');
+            return;
+          }
+        }
+        var btn = $('#save');
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        api('/fubi_console/carousel', {
+          method: 'PUT',
+          body: JSON.stringify({
+            home_template: template,
+            items: slides.map(function (s) {
+              return { title: s.title, img: s.img, img_mobile: s.img_mobile || '', url: s.url, show: s.show ? 1 : 0 };
+            })
+          })
+        }).then(function () {
+          homeTemplate = template;
+          toast('保存成功，前台刷新后生效', 'success');
+        }).catch(function (err) {
+          toast(err.message || '保存失败', 'error');
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '保存设置';
+        });
+      }
+
+      function renderGrid() {
+        var box = $('#gridSlots');
+        if (!box) return;
+        if (!gridItems.length) {
+          box.innerHTML = '<div class="loading">暂无入口配置</div>';
+          return;
+        }
+
+        box.innerHTML = gridItems.map(function (item, idx) {
+          var themeOptions = GRID_THEMES.map(function (t) {
+            return '<option value="' + t.value + '"' + (item.theme === t.value ? ' selected' : '') + '>' + t.label + '</option>';
+          }).join('');
+          var preview = item.icon
+            ? '<img src="' + esc(item.icon) + '" alt="">'
+            : '<span>默认</span>';
+          return '' +
+            '<div class="grid-slot" data-index="' + idx + '">' +
+              '<div class="grid-slot-head"><span class="grid-slot-no">' + (idx + 1) + '</span><span>入口 ' + (idx + 1) + '</span></div>' +
+              '<label>标题<input type="text" data-field="title" value="' + esc(item.title) + '" placeholder="例如：百站公益"></label>' +
+              '<label>副标题<input type="text" data-field="subtitle" value="' + esc(item.subtitle) + '" placeholder="例如：免费建站扶持计划"></label>' +
+              '<label>跳转链接<input type="text" data-field="url" value="' + esc(item.url) + '" placeholder="https://... 或 /contact.html，留空不跳转"></label>' +
+              '<div class="grid-row">' +
+                '<div class="grid-icon-preview">' + preview + '</div>' +
+                '<button class="btn tiny ghost" type="button" data-action="upload-icon">上传图标</button>' +
+                '<select data-field="theme">' + themeOptions + '</select>' +
+                '<label class="check"><input type="checkbox" data-field="show"' + (item.show ? ' checked' : '') + '> 显示</label>' +
+              '</div>' +
+              '<input type="file" accept="image/*" data-upload-icon hidden>' +
+            '</div>';
+        }).join('');
+
+        Array.prototype.forEach.call(box.querySelectorAll('.grid-slot'), function (slotEl) {
+          var idx = Number(slotEl.getAttribute('data-index'));
+          Array.prototype.forEach.call(slotEl.querySelectorAll('[data-field]'), function (input) {
+            var field = input.getAttribute('data-field');
+            var handler = function () {
+              if (field === 'show') {
+                gridItems[idx].show = input.checked;
+              } else {
+                gridItems[idx][field] = input.value;
+              }
+            };
+            input.addEventListener('input', handler);
+            input.addEventListener('change', handler);
+          });
+
+          var fileInput = slotEl.querySelector('[data-upload-icon]');
+          slotEl.querySelector('[data-action="upload-icon"]').addEventListener('click', function () {
+            fileInput.click();
+          });
+          fileInput.addEventListener('change', function () {
+            uploadGridIcon(fileInput.files && fileInput.files[0], idx);
+          });
+        });
+      }
+
+      function loadGrid() {
+        return api('/fubi_console/grid').then(function (data) {
+          var list = (data.data && data.data.list) || [];
+          var map = {};
+          list.forEach(function (x) { map[Number(x.slot)] = x; });
+          gridItems = GRID_DEFAULTS.map(function (def) {
+            var x = map[def.slot] || {};
+            return {
+              slot: def.slot,
+              title: x.title != null ? String(x.title) : def.title,
+              subtitle: x.subtitle != null ? String(x.subtitle) : def.subtitle,
+              url: x.url != null ? String(x.url) : def.url,
+              icon: x.icon != null ? String(x.icon) : def.icon,
+              theme: x.theme || def.theme,
+              show: x.show == null ? !!def.show : Number(x.show) === 1
+            };
+          });
+          renderGrid();
+        });
+      }
+
+      function uploadGridIcon(file, idx) {
+        if (!file) return;
+        if (!/^image\//.test(file.type)) {
+          toast('请选择图片文件', 'error');
+          return;
+        }
+        var fd = new FormData();
+        fd.append('file', file);
+        toast('正在上传…');
+        fetch(apiBase + '/upload', {
+          method: 'POST',
+          credentials: 'include',
+          headers: authHeaders(),
+          body: fd
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) === 401 || Number(data.status) === 403) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) !== 200) throw new Error(data.msg || '上传失败');
+            var url = data.data && (data.data.image_url || data.data.url);
+            if (!url) throw new Error('上传成功但未返回图片地址');
+            gridItems[idx].icon = url;
+            renderGrid();
+            toast('卡片图片已上传，记得点击保存', 'success');
+          });
+        }).catch(function (err) {
+          toast(err.message || '上传失败', 'error');
+        });
+      }
+
+      function saveGrid() {
+        var btn = $('#saveGrid');
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        api('/fubi_console/grid', {
+          method: 'PUT',
+          body: JSON.stringify({
+            items: gridItems.map(function (x) {
+              return {
+                slot: x.slot,
+                title: x.title,
+                subtitle: x.subtitle,
+                url: x.url,
+                icon: x.icon,
+                theme: x.theme,
+                show: x.show ? 1 : 0
+              };
+            })
+          })
+        }).then(function () {
+          toast('六宫格已保存，前台刷新后生效', 'success');
+        }).catch(function (err) {
+          toast(err.message || '保存失败', 'error');
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '保存六宫格';
+        });
+      }
+
+      function boot() {
+        fetch('bootstrap.php?format=json', { cache: 'no-store' })
+          .then(function (res) { return res.json(); })
+          .then(function (cfg) {
+            if (!cfg || !cfg.ok) throw new Error('系统未安装或配置读取失败');
+            apiBase = cfg.apiBase;
+            load().catch(function (err) {
+              $('#slides').innerHTML = '<div class="loading">' + esc(err.message || '加载失败') +
+                '<br><a href="/fubiyun/">返回控制台登录</a></div>';
+              toast(err.message || '轮播图加载失败', 'error');
+            });
+            loadGrid().catch(function (err) {
+              $('#gridSlots').innerHTML = '<div class="loading">' + esc(err.message || '加载失败') +
+                '<br><a href="/fubiyun/">返回控制台登录</a></div>';
+              toast(err.message || '六宫格加载失败', 'error');
+            });
+          })
+          .catch(function (err) {
+            $('#slides').innerHTML = '<div class="loading">' + esc(err.message || '加载失败') +
+              '<br><a href="/fubiyun/">返回控制台登录</a></div>';
+            toast(err.message || '加载失败', 'error');
+          });
+      }
+
+      $('#addSlide').addEventListener('click', function () {
+        slides.push({ title: '', img: '', img_mobile: '', url: '', show: true });
+        render();
+      });
+      $('#save').addEventListener('click', save);
+      $('#saveGrid').addEventListener('click', saveGrid);
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{include file="header"}
+<!-- 当前页面资源 -->
+<link rel="stylesheet" href="/web/fubiyun/css/page.css">
+<script defer src="/web/fubiyun/js/page.js"></script>
+</head>
+
+<body class="fb-body fb-page-document">
+  {include file="public/header"}
+
+  <main>
+    <div class="fb-page-head" style="text-align:center;">
+      <div class="fb-container">
+        <h1>帮助文档</h1>
+        <div class="fb-crumb" style="margin-bottom:26px;">全面细致的产品帮助文档，助您快速上手</div>
+        <div class="fb-doc-search" id="fbDocSearch">
+          <input type="text" placeholder="搜索您关心的问题，如：云服务器如何备案">
+          <span class="fb-btn fb-btn--grad">搜索</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="fb-section" style="padding-top:44px;">
+      <div class="fb-container">
+        <div id="fbDocumentApp" v-cloak>
+          <template v-if="loading">
+            <div class="fb-doc-grid">
+              <div class="fb-doc-card" v-for="n in 3" :key="n">
+                <div class="fb-skeleton" style="height:40px;"></div>
+                <div class="fb-skeleton" style="height:14px;margin-top:16px;" v-for="m in 5" :key="m"></div>
+              </div>
+            </div>
+          </template>
+          <template v-else-if="groups.length">
+            <div class="fb-doc-grid">
+              <div class="fb-doc-card" v-for="g in groups" :key="g.id">
+                <div class="head">
+                  <span class="ico">{{ g.name.substring(0, 1) }}</span>
+                  <h5>{{ g.name }}</h5>
+                </div>
+                <template v-if="g.helps &amp;&amp; g.helps.length">
+                  <a class="doc-item" v-for="h in g.helps.slice(0, 6)" :key="h.id" :href="'/plugin/26/helpTotal.htm?id=' + h.id">{{ h.title }}</a>
+                </template>
+                <p v-else style="padding:14px 0;font-size:13px;color:#a5adbd;">暂无文档</p>
+              </div>
+            </div>
+          </template>
+          <p v-else class="fb-list-empty">文档即将上线</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {include file="footer"}
+</body>
+</html>

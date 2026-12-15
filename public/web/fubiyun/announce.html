@@ -1,0 +1,82 @@
+{include file="header"}
+<!-- 当前页面资源 -->
+<link rel="stylesheet" href="/web/fubiyun/css/journal.css?v=20261213v7">
+<script defer src="/web/fubiyun/js/news-pages.js?v=20261211v4"></script>
+</head>
+
+<body class="fb-body fb-page-announce fb-jr-page">
+  {include file="public/header"}
+
+  <main class="fb-anj-main">
+    <section class="fb-anj-head">
+      <div class="fb-jr-wrap">
+        <div class="fb-anj-topline">
+          <span>SYSTEM NOTICES</span>
+          <span>运维公报 / CHANGELOG</span>
+          <span class="status"><i></i> ALL SYSTEMS NORMAL</span>
+        </div>
+        <div class="fb-anj-title-row">
+          <h1 data-fb-text="announce_hero_title">系统变更，<br><em>写在这里。</em></h1>
+          <p data-fb-text="announce_hero_desc">线路维护、产品升级和活动公告。按时间倒序排列，重要变更会同步到用户中心。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="fb-anj-body">
+      <div class="fb-jr-wrap">
+        <div id="fbAnnounceList" v-cloak>
+          <div class="fb-anj-filter" v-if="types.length">
+            <button class="fb-anj-tab" :class="{ 'is-active': active === '' }" type="button" @click="pickType('')">全部</button>
+            <button class="fb-anj-tab" v-for="t in types" :key="t.id" :class="{ 'is-active': active === t.id }" type="button" @click="pickType(t.id)">{{ t.name }}</button>
+          </div>
+
+          <div class="fb-anj-timeline">
+            <template v-if="loading">
+              <div class="fb-anj-loading" v-for="n in 6" :key="n"></div>
+            </template>
+            <template v-else-if="items.length">
+              <a class="fb-anj-item" v-for="(item, i) in items" :key="item.id" :href="'/announce-details.html?id=' + item.id">
+                <div class="fb-anj-date">
+                  <b>{{ day(item.create_time) }}</b>
+                  <span>{{ month(item.create_time) }}</span>
+                </div>
+                <div class="fb-anj-rail"><i></i></div>
+                <div class="fb-anj-content">
+                  <div class="fb-anj-meta">
+                    <span class="tag">公告</span>
+                    <span v-if="i === 0" class="new">NEW</span>
+                    <span>NO. {{ item.id }}</span>
+                    <span>{{ time(item.create_time) }}</span>
+                  </div>
+                  <h3>{{ item.title }}</h3>
+                  <span class="read">阅读全文 →</span>
+                </div>
+              </a>
+            </template>
+            <p v-else class="fb-anj-empty">暂无公告</p>
+          </div>
+
+          <div class="fb-anj-pager" v-if="totalPages > 1">
+            <span class="total">共 {{ count }} 条 · PAGE {{ page }} / {{ totalPages }}</span>
+            <div class="pages">
+              <button type="button" :disabled="page <= 1" @click="go(page - 1)">←</button>
+              <button type="button" v-for="p in pages" :key="p" :class="{ 'is-active': p === page }" @click="go(p)">{{ p }}</button>
+              <button type="button" :disabled="page >= totalPages" @click="go(page + 1)">→</button>
+            </div>
+          </div>
+
+          <div class="fb-anj-subscribe">
+            <div>
+              <h3>不想错过维护窗口？</h3>
+              <p>收藏本页，或加入用户通知群。重要变更会提前同步。</p>
+            </div>
+            <a class="fb-jr-btn" href="/contact.html">加入通知群 →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {include file="footer"}
+</body>
+</html>

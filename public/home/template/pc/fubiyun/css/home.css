@@ -1,0 +1,1273 @@
+/* ==========================================================================
+   Fubiyun 会员中心首页（/home.htm）皮肤
+   主题目录：public/home/template/pc/fubiyun/（自建主题，系统升级不会覆盖）
+   配色与圆角对齐前台主题：主色 #1677FF，卡片 #fff + 12px 圆角 + 极淡描边
+   动画：图标全部内联 SVG，波浪 / 光点 / 圆环用 SMIL（写在模板里），
+        入场、悬停、环形进度、柱状图用这里的 CSS keyframes
+   ========================================================================== */
+
+/* ============ 一、页面骨架 ============ */
+
+.fb-home {
+  --fb-primary: #1677ff;
+  --fb-primary-2: #3f8dff;
+  --fb-text: #1c2330;
+  --fb-text-2: #5a6478;
+  --fb-text-3: #8a94a6;
+  --fb-line: rgba(20, 40, 80, 0.07);
+  --fb-card: #fff;
+  --fb-radius: 12px;
+  --fb-shadow: 0 2px 12px rgba(20, 40, 80, 0.05);
+  --fb-shadow-hover: 0 10px 28px rgba(20, 40, 80, 0.12);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  gap: 16px;
+  align-items: start;
+  padding-bottom: 24px;
+}
+
+.fb-home-main,
+.fb-home-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* 卡片通用 */
+.fb-card {
+  box-sizing: border-box;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius);
+  background: var(--fb-card);
+  box-shadow: var(--fb-shadow);
+  animation: fbRise 0.5s ease both;
+}
+
+.fb-card-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.fb-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fb-text);
+}
+
+.fb-card-title svg {
+  color: var(--fb-primary);
+  flex-shrink: 0;
+}
+
+.fb-card-more {
+  font-size: 18px;
+  line-height: 1;
+  color: var(--fb-text-3);
+  cursor: pointer;
+  transition: color 0.18s;
+}
+
+.fb-card-more:hover {
+  color: var(--fb-primary);
+}
+
+/* ============ 二、欢迎横幅 ============ */
+
+.fb-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 24px 20px;
+  border-radius: var(--fb-radius);
+  box-shadow: 0 8px 24px rgba(22, 119, 255, 0.22);
+  animation: fbRise 0.5s ease both;
+}
+
+.fb-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.fb-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.fb-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: #1677ff;
+  /* 背景色由 js/home.js 随机设置，这里只兜底 */
+  font-size: 24px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.25s;
+}
+
+.fb-avatar:hover {
+  transform: scale(1.06) rotate(-3deg);
+}
+
+.fb-hero-text {
+  min-width: 0;
+}
+
+.fb-hello {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fb-level {
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  /* 等级颜色由接口返回，这里加一层白底保证深色/浅色都看得清 */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.fb-uid {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.fb-uid span {
+  font-family: "PingFang SC", Menlo, monospace;
+  font-weight: 600;
+  color: #fff;
+}
+
+.fb-hero-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* 横幅右侧装饰插画 */
+.fb-hero-illus {
+  position: absolute;
+  right: 20px;
+  bottom: -6px;
+  z-index: 1;
+  width: 208px;
+  height: auto;
+  pointer-events: none;
+}
+
+/* 机架整体缓慢上下浮动 */
+.fb-illus-float {
+  animation: fbFloatY 6s ease-in-out infinite;
+}
+
+.fb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fb-chip svg {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.fb-chip em {
+  font-style: normal;
+  opacity: 0.75;
+}
+
+.fb-chip-link {
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.fb-chip-link:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* ============ 三、概览卡片 ============ */
+
+.fb-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fb-stat {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  min-height: 88px;
+  padding: 16px;
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius);
+  background: var(--fb-card);
+  box-shadow: var(--fb-shadow);
+  animation: fbRise 0.5s ease both;
+}
+
+.fb-stat-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.fb-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--fb-text-2);
+}
+
+.fb-stat-value {
+  margin-top: 10px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--fb-text);
+  word-break: break-all;
+}
+
+/* 标签和数字同一行（「未支付订单 3」这种一位数的卡片不用各占一行） */
+.fb-stat-inline {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fb-stat-inline .fb-stat-value {
+  margin-top: 0;
+}
+
+/* 整张卡横向一行：图标 + 标签 + 数字，整体垂直居中 */
+.fb-stat-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.fb-stat-row .fb-stat-ico {
+  margin-bottom: 0;
+}
+
+.fb-cur {
+  margin-right: 2px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.fb-stat-sub {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--fb-text-3);
+}
+
+.fb-stat-click {
+  cursor: pointer;
+  transition: box-shadow 0.22s, transform 0.22s, border-color 0.22s;
+}
+
+.fb-stat-click:hover {
+  border-color: rgba(22, 119, 255, 0.35);
+  box-shadow: var(--fb-shadow-hover);
+  transform: translateY(-2px);
+}
+
+/* 余额卡：占两列，带旋转金币 */
+.fb-stat-balance {
+  grid-column: span 2;
+  overflow: hidden;
+  border-color: rgba(22, 119, 255, 0.18);
+  background: linear-gradient(135deg, #f2f7ff 0%, #ffffff 62%);
+}
+
+.fb-balance-value {
+  font-size: 30px;
+  color: var(--fb-primary);
+}
+
+.fb-coin {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  width: 76px;
+  height: 76px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.fb-recharge {
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fb-primary);
+  font-size: 13px;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.18s, box-shadow 0.18s;
+}
+
+.fb-recharge:hover {
+  background: var(--fb-primary-2);
+  box-shadow: 0 4px 12px rgba(22, 119, 255, 0.3);
+}
+
+.fb-recharge-text {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fb-primary);
+  cursor: pointer;
+}
+
+.fb-stat-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.fb-remind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fb-text-3);
+  cursor: pointer;
+}
+
+.fb-remind em {
+  font-style: normal;
+}
+
+.fb-switch {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  border-radius: 999px;
+  background: #d3d9e4;
+  transition: background 0.2s;
+}
+
+.fb-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.fb-switch.is-on {
+  background: var(--fb-primary);
+}
+
+.fb-switch.is-on::after {
+  transform: translateX(14px);
+}
+
+.fb-voucher {
+  color: var(--fb-text-3);
+}
+
+.fb-voucher a {
+  color: var(--fb-primary);
+  text-decoration: none;
+}
+
+/* 环形进度：已激活 / 总数 */
+.fb-stat-ring {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.fb-ring-wrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 76px;
+  height: 76px;
+}
+
+.fb-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+/* 数据到达后 dasharray 变化会自动过渡出「画圆」动画 */
+.fb-ring-val {
+  transition: stroke-dasharray 1.1s cubic-bezier(0.4, 0, 0.2, 1);
+  filter: drop-shadow(0 2px 6px rgba(22, 119, 255, 0.35));
+}
+
+.fb-ring-txt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  /* 注意：这里必须用 center，用 baseline 会把整行按基线贴到顶部、文字看起来偏上 */
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--fb-text-3);
+}
+
+.fb-ring-txt b {
+  font-size: 22px;
+  line-height: 1;
+  color: var(--fb-text);
+}
+
+.fb-ring-txt i {
+  font-style: normal;
+  line-height: 1;
+}
+
+.fb-stat-body {
+  min-width: 0;
+}
+
+/* 未支付订单图标 + 呼吸小红点 */
+.fb-stat-ico {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: #f2f7ff;
+  color: var(--fb-primary);
+}
+
+.fb-ico-order .fb-ico-line {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: fbDraw 1.4s ease 0.3s forwards;
+}
+
+.fb-dot-pulse {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f13939;
+  animation: fbPulse 1.8s ease-out infinite;
+}
+
+/* 环比趋势 */
+.fb-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fb-trend.is-up {
+  background: rgba(5, 150, 105, 0.1);
+  color: #059669;
+}
+
+.fb-trend.is-down {
+  background: rgba(241, 57, 57, 0.1);
+  color: #f13939;
+}
+
+.fb-trend svg {
+  animation: fbFloatY 2.4s ease-in-out infinite;
+}
+
+/* 本月消费占总消费的比例条：贴卡片底边的细进度线（不占额外一行） */
+.fb-ratio {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: #eef3fb;
+  overflow: hidden;
+}
+
+.fb-ratio-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  min-width: 4px;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, #9cc4ff, #1677ff);
+  transition: width 1.1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 标题行右侧的补充说明（例如「本月占比 7.3%」） */
+.fb-stat-note {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--fb-text-3);
+  white-space: nowrap;
+}
+
+/* 说明性小字（例如「含已暂停与已删除」） */
+.fb-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #a8b0bd;
+}
+
+/* 有即将到期时的强调态 */
+.fb-stat.is-warn {
+  border-color: rgba(250, 173, 16, 0.45);
+  background: linear-gradient(135deg, #fffaf0 0%, #ffffff 60%);
+}
+
+.fb-stat.is-warn .fb-stat-ico {
+  background: #fff5e2;
+  color: #e6a23c;
+}
+
+.fb-ico-clock svg {
+  transform-origin: 50% 53%;
+  animation: fbTick 4.5s ease-in-out infinite;
+}
+
+.fb-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #eef3fb;
+  font-size: 11px;
+  color: var(--fb-text-3);
+}
+
+.fb-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(22, 119, 255, 0.1);
+  font-size: 12px;
+  color: var(--fb-primary);
+}
+
+.fb-more {
+  font-size: 13px;
+  color: var(--fb-primary);
+  text-decoration: none;
+}
+
+/* ============ 四、快捷入口 ============ */
+
+.fb-quick-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fb-quick-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--fb-line);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+  color: var(--fb-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.fb-quick-item:hover {
+  border-color: rgba(22, 119, 255, 0.3);
+  box-shadow: 0 6px 18px rgba(20, 40, 80, 0.1);
+  transform: translateY(-2px);
+}
+
+.fb-quick-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  color: #fff;
+  transition: transform 0.25s;
+}
+
+.fb-quick-item:hover .fb-quick-ico {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.fb-q1 {
+  background: linear-gradient(135deg, #1677ff, #5aa9ff);
+}
+
+.fb-q2 {
+  background: linear-gradient(135deg, #0ea5b7, #38d2c8);
+}
+
+.fb-q3 {
+  background: linear-gradient(135deg, #4f6bff, #8098ff);
+}
+
+.fb-q4 {
+  background: linear-gradient(135deg, #7a5cff, #a78bfa);
+}
+
+.fb-quick-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============ 五、产品列表 ============ */
+
+.fb-link {
+  color: var(--fb-primary);
+  text-decoration: none;
+}
+
+.fb-link:hover {
+  text-decoration: underline;
+}
+
+.fb-overdue {
+  color: #f13939;
+}
+
+.fb-card .el-table::before,
+.fb-card .el-table__fixed::before {
+  display: none;
+}
+
+.fb-card .el-table th.el-table__cell {
+  background: #f7f9fc;
+  font-weight: 600;
+  color: var(--fb-text-2);
+}
+
+.fb-card .el-table td.el-table__cell,
+.fb-card .el-table th.el-table__cell {
+  border-bottom-color: #eef1f6;
+}
+
+.fb-card .el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell {
+  background: #f5f9ff;
+}
+
+/* 空状态 */
+.fb-empty {
+  padding: 26px 0 30px;
+  text-align: center;
+}
+
+.fb-empty h4 {
+  margin: 14px 0 6px;
+  font-size: 16px;
+  color: var(--fb-text);
+}
+
+.fb-empty p {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--fb-text-3);
+}
+
+.fb-empty .el-button--primary {
+  padding: 10px 26px;
+  border-radius: 8px;
+  background: var(--fb-primary);
+  border-color: var(--fb-primary);
+}
+
+/* ============ 六、右栏列表 ============ */
+
+.fb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fb-ticket {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--fb-line);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, transform 0.18s;
+}
+
+.fb-ticket:hover {
+  border-color: rgba(22, 119, 255, 0.3);
+  background: #f5f9ff;
+  transform: translateX(2px);
+}
+
+.fb-ticket-status {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.fb-ticket-body {
+  min-width: 0;
+}
+
+.fb-ticket-title {
+  font-size: 13px;
+  color: var(--fb-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fb-ticket-type {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--fb-text-3);
+}
+
+.fb-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+
+.fb-notice:hover {
+  background: #f5f9ff;
+}
+
+.fb-notice-main {
+  min-width: 0;
+}
+
+.fb-notice-time {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: #eef3fb;
+  font-size: 11px;
+  color: var(--fb-text-2);
+}
+
+.fb-notice-title {
+  display: block;
+  font-size: 13px;
+  color: var(--fb-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fb-notice-type {
+  font-size: 12px;
+  color: var(--fb-text-3);
+}
+
+.fb-notice-arrow {
+  flex-shrink: 0;
+  color: #c9ced8;
+  transition: transform 0.18s, color 0.18s;
+}
+
+.fb-notice:hover .fb-notice-arrow {
+  color: var(--fb-primary);
+  transform: translateX(3px);
+}
+
+/* ============ 七、推介计划 ============ */
+
+.fb-referral {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px 20px;
+  border: 0;
+  box-shadow: 0 8px 24px rgba(22, 119, 255, 0.2);
+}
+
+.fb-ref-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.fb-ref-body {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+}
+
+.fb-ref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fb-ref-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fb-ref-more {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+}
+
+.fb-ref-more:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.fb-ref-sub {
+  margin: 8px 0 10px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.fb-ref-line {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.fb-ref-url {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 12px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.fb-ref-url-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fb-ref-copy {
+  flex-shrink: 0;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fb-primary);
+  cursor: pointer;
+}
+
+.fb-ref-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fb-ref-stat {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.fb-ref-stat b {
+  display: block;
+  font-size: 16px;
+}
+
+.fb-ref-stat span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.fb-referral-closed {
+  padding: 24px 20px 26px;
+  text-align: center;
+}
+
+.fb-referral-closed h4 {
+  margin: 12px 0 6px;
+  font-size: 15px;
+  color: var(--fb-text);
+}
+
+.fb-referral-closed p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--fb-text-3);
+}
+
+.fb-ref-closed-text {
+  margin: 10px 0 0 !important;
+}
+
+.fb-btn-ghost {
+  padding: 8px 20px;
+  border: 1px solid var(--fb-primary);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  color: var(--fb-primary);
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s;
+}
+
+.fb-btn-ghost:hover {
+  background: var(--fb-primary);
+  color: #fff;
+}
+
+/* ============ 八、动画 ============ */
+
+@keyframes fbRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 卡片依次入场 */
+.fb-home-main > *:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.fb-home-main > *:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+.fb-home-side > *:nth-child(1) {
+  animation-delay: 0.08s;
+}
+
+.fb-home-side > *:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.fb-home-side > *:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.fb-stats > *:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.fb-stats > *:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+.fb-stats > *:nth-child(4) {
+  animation-delay: 0.18s;
+}
+
+.fb-stats > *:nth-child(5) {
+  animation-delay: 0.24s;
+}
+
+.fb-stats > *:nth-child(6) {
+  animation-delay: 0.3s;
+}
+
+@keyframes fbDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fbPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(241, 57, 57, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(241, 57, 57, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(241, 57, 57, 0);
+  }
+}
+
+@keyframes fbFloatY {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+/* 时钟指针环轻微摆动，暗示「时间在走」 */
+@keyframes fbTick {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(14deg);
+  }
+  70% {
+    transform: rotate(-8deg);
+  }
+}
+
+/* ============ 九、移动端 ============ */
+
+@media screen and (max-width: 1100px) {
+  .fb-home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fb-home-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fb-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 单列后横幅变窄，插画会压到文字，窄屏直接收起 */
+  .fb-hero-illus {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 750px) {
+  .fb-home {
+    gap: 12px;
+  }
+
+  .fb-home-main,
+  .fb-home-side {
+    gap: 12px;
+  }
+
+  .fb-home-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fb-card,
+  .fb-stat {
+    padding: 14px;
+    border-radius: 10px;
+  }
+
+  /* 横幅：收紧留白，邮箱/电话只留图标和值 */
+  .fb-hero {
+    padding: 16px 14px 14px;
+    border-radius: 10px;
+  }
+
+  .fb-avatar {
+    width: 46px;
+    height: 46px;
+    font-size: 19px;
+  }
+
+  .fb-hello {
+    font-size: 16px;
+  }
+
+  .fb-hero-meta {
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .fb-chip {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .fb-chip em {
+    display: none;
+  }
+
+  /* 概览卡片：两列；余额和环形各占满一行 */
+  .fb-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .fb-stat {
+    min-height: 74px;
+  }
+
+  /* 窄屏卡片更小，标签收一号字，「本月消费金额」这类长标签才不会折行 */
+  .fb-stat-label {
+    font-size: 12px;
+  }
+
+  .fb-trend {
+    padding: 1px 5px;
+    font-size: 11px;
+  }
+
+  .fb-stat-balance,
+  .fb-stat-ring {
+    grid-column: span 2;
+  }
+
+  .fb-stat-value,
+  .fb-balance-value {
+    font-size: 22px;
+  }
+
+  .fb-ring-wrap {
+    width: 64px;
+    height: 64px;
+  }
+
+  .fb-ring-txt b {
+    font-size: 18px;
+  }
+
+  .fb-coin {
+    width: 60px;
+    height: 60px;
+  }
+
+  /* 快捷入口两列 */
+  .fb-quick-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* 横向卡片在窄屏收窄图标和间距，避免「未支付订单 3」被挤到折行 */
+  .fb-stat-row {
+    gap: 8px;
+  }
+
+  .fb-stat-row .fb-stat-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .fb-stat-row .fb-stat-ico svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .fb-quick-item {
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .fb-quick-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  .fb-quick-ico svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  /* 表格横向可滚，避免撑破卡片 */
+  .fb-card .el-table {
+    font-size: 13px;
+  }
+}
+
+/* 用户系统设置里关掉动效时不要动 */
+@media (prefers-reduced-motion: reduce) {
+  .fb-home *,
+  .fb-home *::before,
+  .fb-home *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

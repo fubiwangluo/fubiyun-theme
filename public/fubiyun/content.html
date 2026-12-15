@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新闻与公告 - Fubiyun 控制台</title>
+  <script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('fb-embed');</script>
+  <link rel="icon" href="/fubiyun/favicon.svg">
+  <style>
+    :root {
+      --primary: #1677ff;
+      --primary-deep: #095ff0;
+      --ink: #1c2330;
+      --muted: #667085;
+      --line: #e6eaf2;
+      --bg: #f4f6fb;
+      --card: #fff;
+      --danger: #e5484d;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    .fb-embed .topbar { display: none !important; }
+    .fb-embed .wrap { margin-top: 0; max-width: none; padding: 12px 14px 20px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    button { font-family: inherit; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      height: 64px; padding: 0 24px;
+      background: rgba(255,255,255,.86); border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; }
+    .brand span { color: var(--muted); font-size: 13px; font-weight: 400; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .back {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: #fff; color: var(--ink);
+      font-size: 13px;
+    }
+    .back:hover { border-color: rgba(22,119,255,.4); color: var(--primary); }
+    .wrap { max-width: 1180px; margin: 24px auto 60px; padding: 0 20px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .nav-list { display: flex; flex-direction: column; gap: 8px; }
+    .nav-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) 72px auto auto auto; gap: 8px; align-items: end; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #f8faff; }
+    .nav-field label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 10px; }
+    .nav-field input { width: 100%; height: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; outline: none; font-size: 12px; background: #fff; }
+    .nav-field input:focus { border-color: var(--primary); }
+    .nav-row .check { height: 34px; }
+    .nav-row .btn { height: 34px; }
+    .nav-note { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .pm-group { padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: #f8faff; }
+    .pm-head, .pm-item { display: grid; gap: 8px; align-items: end; }
+    .pm-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; }
+    .pm-item { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+    .pm-field label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 10px; }
+    .pm-field input { width: 100%; height: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; outline: none; font-size: 12px; background: #fff; }
+    .pm-field input:focus { border-color: var(--primary); }
+    .pm-foot { display: flex; gap: 8px; margin-top: 9px; }
+    .pm-group-actions { display: flex; gap: 6px; }
+    .tab {
+      height: 38px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab:hover { color: var(--ink); }
+    .tab.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .layout { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(31,55,110,.05); }
+    .list-card { padding: 14px; position: sticky; top: 84px; }
+    .list-tools { display: flex; gap: 8px; }
+    .list-tools input {
+      flex: 1; min-width: 0; height: 38px; padding: 0 11px;
+      border: 1px solid var(--line); border-radius: 9px; outline: none; font-size: 13px;
+    }
+    .list-tools input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,119,255,.08); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: rgba(22,119,255,.4); color: var(--primary); }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: var(--primary-deep); color: #fff; }
+    .btn.danger { color: var(--danger); border-color: rgba(229,72,77,.25); }
+    .btn.tiny { height: 30px; padding: 0 9px; font-size: 11px; border-radius: 7px; }
+    .filter-row { display: flex; gap: 8px; margin-top: 9px; }
+    .filter-row select {
+      width: 100%; height: 34px; padding: 0 9px; border: 1px solid var(--line);
+      border-radius: 8px; background: #fff; color: var(--muted); font-size: 12px; outline: none;
+    }
+    .list { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 250px); overflow: auto; }
+    .list-item {
+      padding: 10px 11px; border: 1px solid transparent; border-radius: 10px;
+      background: #f8faff; cursor: pointer;
+    }
+    .list-item:hover { border-color: rgba(22,119,255,.22); background: #f3f8ff; }
+    .list-item.is-active { border-color: rgba(22,119,255,.5); background: #eef6ff; }
+    .list-item h3 { margin: 0; font-size: 12.5px; line-height: 1.45; font-weight: 600; }
+    .list-meta { display: flex; align-items: center; gap: 7px; margin-top: 5px; color: #98a2b3; font-size: 10.5px; }
+    .list-meta .type { color: var(--primary); }
+    .list-meta .dot { width: 4px; height: 4px; border-radius: 50%; background: #c3cad6; }
+    .list-empty { padding: 24px 8px; color: #98a2b3; font-size: 12px; text-align: center; }
+    .editor-card { padding: 20px; }
+    .editor-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+    .editor-head h2 { margin: 0; font-size: 18px; }
+    .editor-head .meta { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .editor-actions { display: flex; gap: 8px; }
+    .form { display: flex; flex-direction: column; gap: 13px; margin-top: 16px; }
+    .field label, .field > span { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+    .field input[type=text], .field select {
+      width: 100%; height: 40px; padding: 0 11px; border: 1px solid var(--line);
+      border-radius: 9px; outline: none; font-size: 13px; background: #fff;
+    }
+    .field input[type=text]:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,119,255,.08); }
+    .field textarea { width: 100%; min-height: 140px; padding: 11px; border: 1px solid var(--line); border-radius: 9px; outline: none; font: inherit; font-size: 13px; line-height: 1.7; resize: vertical; background: #fff; }
+    .form-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: end; }
+    .form-row .field { min-width: 0; }
+    .check { display: inline-flex; align-items: center; gap: 6px; height: 40px; color: var(--ink); font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .check input { accent-color: var(--primary); width: 15px; height: 15px; }
+    .cover-row { display: flex; gap: 8px; }
+    .cover-row input { flex: 1; min-width: 0; }
+    .cover-preview { display: none; margin-top: 10px; width: 200px; aspect-ratio: 16/10; border-radius: 9px; border: 1px solid var(--line); background: #f4f6fb; overflow: hidden; align-items: center; justify-content: center; color: #98a2b3; font-size: 11px; }
+    .cover-preview.has-img { display: flex; }
+    .cover-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .editor-label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px; border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; background: #f8faff; }
+    .toolbar button {
+      min-width: 30px; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px;
+      background: transparent; color: var(--muted); font-size: 12px; cursor: pointer;
+    }
+    .toolbar button:hover { background: #fff; border-color: var(--line); color: var(--primary); }
+    .editor {
+      min-height: 280px; padding: 15px; border: 1px solid var(--line); border-radius: 0 0 9px 9px;
+      background: #fff; outline: none; font-size: 13px; line-height: 1.8;
+    }
+    .editor:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,119,255,.06); }
+    .editor:empty::before { content: attr(data-placeholder); color: #b0b8c5; }
+    .editor h2 { font-size: 20px; margin: 16px 0 8px; }
+    .editor h3 { font-size: 16px; margin: 14px 0 7px; }
+    .editor p { margin: 8px 0; }
+    .editor ul, .editor ol { padding-left: 22px; }
+    .editor blockquote { margin: 12px 0; padding: 8px 12px; border-left: 3px solid var(--primary); background: #f6f9ff; color: #475467; }
+    .toast {
+      position: fixed; left: 50%; bottom: 30px; z-index: 100;
+      max-width: 90vw; padding: 10px 16px; border-radius: 10px;
+      background: rgba(28,35,48,.92); color: #fff; font-size: 13px;
+      opacity: 0; pointer-events: none; transform: translate(-50%, 8px);
+      transition: .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: rgba(229,72,77,.95); }
+    .toast.success { background: rgba(18,155,110,.95); }
+    .loading { padding: 24px; color: #98a2b3; font-size: 12px; text-align: center; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .list-card { position: static; }
+      .list { max-height: 300px; }
+      .form-row { grid-template-columns: 1fr 1fr; }
+      .form-row .check { height: auto; padding: 8px 0; }
+    }
+    @media (max-width: 560px) {
+      .topbar { padding: 0 14px; }
+      .brand span { display: none; }
+      .wrap { padding: 0 12px; }
+      .editor-card { padding: 14px; }
+      .form-row { grid-template-columns: 1fr; }
+      .cover-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/fubiyun/favicon.svg" alt="">
+      Fubiyun 控制台 <span>/ 新闻与公告</span>
+    </div>
+    <div class="top-actions">
+      <a class="back" href="/fubiyun/carousel.html">轮播与六宫格</a>
+      <a class="back" href="/fubiyun/">← 返回控制台</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs" role="tablist">
+      <button class="tab is-active" type="button" data-kind="news">新闻管理</button>
+      <button class="tab" type="button" data-kind="announcement">公告管理</button>
+      <button class="tab" type="button" data-kind="notice">首页公告</button>
+    </div>
+
+    <div class="layout" id="contentLayout">
+      <aside class="card list-card">
+        <div class="list-tools">
+          <input id="search" type="text" placeholder="搜索标题…" autocomplete="off">
+          <button id="newBtn" class="btn primary" type="button">+ 新建</button>
+        </div>
+        <div class="filter-row">
+          <select id="filterType"><option value="0">全部分类</option></select>
+        </div>
+        <div id="list" class="list"><div class="loading">正在加载…</div></div>
+      </aside>
+
+      <section class="card editor-card">
+        <div class="editor-head">
+          <div>
+            <h2 id="editorTitle">新建新闻</h2>
+            <span class="meta" id="editorMeta"></span>
+          </div>
+          <div class="editor-actions">
+            <button id="deleteBtn" class="btn danger" type="button" hidden>删除</button>
+            <button id="saveBtn" class="btn primary" type="button">保存</button>
+          </div>
+        </div>
+
+        <div class="form">
+          <div class="field">
+            <label for="title">标题</label>
+            <input id="title" type="text" maxlength="200" placeholder="输入标题">
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="type">分类</label>
+              <select id="type"></select>
+            </div>
+            <button id="addTypeBtn" class="btn tiny" type="button">+ 分类</button>
+            <label class="check"><input id="hidden" type="checkbox"> 隐藏</label>
+            <label class="check"><input id="isTop" type="checkbox"> 置顶</label>
+          </div>
+
+          <div class="field" id="coverField">
+            <label for="img">封面图</label>
+            <div class="cover-row">
+              <input id="img" type="text" placeholder="/web/fubiyun/assets/news/xxx.svg 或上传图片">
+              <button id="uploadBtn" class="btn" type="button">上传</button>
+              <input id="file" type="file" accept="image/*" hidden>
+            </div>
+            <div id="coverPreview" class="cover-preview"></div>
+          </div>
+
+          <div>
+            <div class="editor-label">正文</div>
+            <div class="toolbar" id="toolbar">
+              <button type="button" data-cmd="bold" title="粗体">B</button>
+              <button type="button" data-cmd="italic" title="斜体">I</button>
+              <button type="button" data-cmd="h2" title="标题">H2</button>
+              <button type="button" data-cmd="h3" title="小标题">H3</button>
+              <button type="button" data-cmd="insertUnorderedList" title="列表">• 列表</button>
+              <button type="button" data-cmd="blockquote" title="引用">❝ 引用</button>
+              <button type="button" data-cmd="createLink" title="链接">链接</button>
+              <button type="button" data-cmd="removeFormat" title="清除格式">清格式</button>
+            </div>
+            <div id="editor" class="editor" contenteditable="true" data-placeholder="在这里写正文，支持标题、列表、引用和链接…"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card editor-card" id="homeNoticePanel" hidden>
+      <div class="editor-head">
+        <div>
+          <h2>首页公告弹窗</h2>
+          <span class="meta">保存后前台首页刷新生效；用户勾选“今天不再提示”后当天不再显示。</span>
+        </div>
+        <button id="saveHomeNotice" class="btn primary" type="button">保存公告</button>
+      </div>
+      <div class="form">
+        <label class="check" style="height:auto;padding:4px 0;"><input id="noticeEnabled" type="checkbox"> 启用首页公告弹窗</label>
+        <div class="field">
+          <label for="noticeTitle">标题</label>
+          <input id="noticeTitle" type="text" maxlength="200" placeholder="例如：香港 CN2 节点升级完成">
+        </div>
+        <div class="field">
+          <label for="noticeContent">正文</label>
+          <textarea id="noticeContent" rows="6" placeholder="输入公告内容，支持换行"></textarea>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var apiBase = '';
+      var state = { kind: 'news', list: [], types: [], currentId: 0 };
+
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function toast(msg, type) {
+        var el = $('toast');
+        el.textContent = msg;
+        el.className = 'toast show' + (type ? ' ' + type : '');
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(function () { el.className = 'toast'; }, 3200);
+      }
+      function date(ts) {
+        var d = new Date(Number(ts || 0) * 1000);
+        function p(n) { return n < 10 ? '0' + n : '' + n; }
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+      function adminToken() {
+        try {
+          var raw = localStorage.getItem('SOY_token');
+          if (!raw) return '';
+          var token = JSON.parse(raw);
+          return typeof token === 'string' ? token : '';
+        } catch (e) { return ''; }
+      }
+      function authHeaders(headers) {
+        headers = headers || {};
+        var token = adminToken();
+        if (token) headers.Authorization = 'Bearer ' + token;
+        return headers;
+      }
+      function api(path, options) {
+        options = options || {};
+        var headers = authHeaders(options.headers || {});
+        if (options.body && typeof options.body === 'string') headers['Content-Type'] = 'application/json';
+        return fetch(apiBase + path, {
+          method: options.method || 'GET',
+          credentials: 'include',
+          cache: 'no-store',
+          headers: headers,
+          body: options.body
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) { throw new Error('登录已失效，请返回控制台重新登录后再试'); }
+            if (Number(data.status) === 401 || Number(data.status) === 403) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) !== 200) throw new Error(data.msg || '请求失败');
+            return data;
+          });
+        });
+      }
+
+      function kindLabel() { return state.kind === 'news' ? '新闻' : '公告'; }
+
+      function renderTabs() {
+        Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (tab) {
+          tab.classList.toggle('is-active', tab.dataset.kind === state.kind);
+        });
+        if (state.kind === 'notice') return;
+        $('editorTitle').textContent = '新建' + kindLabel();
+        $('coverField').style.display = state.kind === 'news' ? '' : 'none';
+      }
+
+      function renderTypes() {
+        var current = $('filterType').value || '0';
+        var options = state.types.map(function (t) {
+          return '<option value="' + t.id + '">' + esc(t.name) + '（' + Number(t.cnt || 0) + '）</option>';
+        }).join('');
+        $('type').innerHTML = options || '<option value="0">暂无分类</option>';
+        $('filterType').innerHTML = '<option value="0">全部分类</option>' + options;
+        $('filterType').value = $('filterType').querySelector('option[value="' + current + '"]') ? current : '0';
+      }
+
+      function renderList() {
+        if (!state.list.length) {
+          $('list').innerHTML = '<div class="list-empty">还没有内容，点击「新建」开始写。</div>';
+          return;
+        }
+        $('list').innerHTML = state.list.map(function (item) {
+          var flags = [];
+          if (Number(item.hidden) === 1) flags.push('隐藏');
+          if (Number(item.is_top) === 1) flags.push('置顶');
+          return '<div class="list-item' + (Number(item.id) === state.currentId ? ' is-active' : '') + '" data-id="' + item.id + '">' +
+            '<h3>' + esc(item.title) + '</h3>' +
+            '<div class="list-meta"><span class="type">' + esc(item.type_name || '未分类') + '</span><span class="dot"></span><span>' + date(item.create_time) + '</span>' +
+            (flags.length ? '<span class="dot"></span><span>' + flags.join(' / ') + '</span>' : '') +
+            '</div></div>';
+        }).join('');
+        Array.prototype.forEach.call($('list').querySelectorAll('.list-item'), function (el) {
+          el.addEventListener('click', function () { loadItem(Number(el.dataset.id)); });
+        });
+      }
+
+      function loadList() {
+        var params = '?keyword=' + encodeURIComponent($('search').value.trim()) + '&type_id=' + encodeURIComponent($('filterType').value || '0');
+        $('list').innerHTML = '<div class="loading">正在加载…</div>';
+        return api('/fubi_console/content/' + state.kind + params).then(function (res) {
+          state.list = res.data.list || [];
+          state.types = res.data.types || [];
+          renderTypes();
+          renderList();
+        }).catch(function (err) {
+          $('list').innerHTML = '<div class="list-empty">' + esc(err.message || '加载失败') + '</div>';
+          toast(err.message || '加载失败', 'error');
+        });
+      }
+
+      function resetEditor() {
+        state.currentId = 0;
+        $('editorTitle').textContent = '新建' + kindLabel();
+        $('editorMeta').textContent = '';
+        $('deleteBtn').hidden = true;
+        $('title').value = '';
+        $('img').value = '';
+        $('hidden').checked = false;
+        $('isTop').checked = false;
+        $('editor').innerHTML = '';
+        $('coverPreview').className = 'cover-preview';
+        $('coverPreview').innerHTML = '';
+        if (state.types.length) $('type').value = state.types[0].id;
+        renderList();
+      }
+
+      function loadItem(id) {
+        state.currentId = id;
+        renderList();
+        return api('/fubi_console/content/' + state.kind + '/detail?id=' + id).then(function (res) {
+          var item = res.data.item || {};
+          $('editorTitle').textContent = '编辑' + kindLabel();
+          $('editorMeta').textContent = 'ID ' + item.id + ' · 更新于 ' + date(item.update_time);
+          $('deleteBtn').hidden = false;
+          $('title').value = item.title || '';
+          $('type').value = item[state.kind === 'news' ? 'addon_idcsmart_news_type_id' : 'addon_idcsmart_announcement_type_id'] || ($('type').options[0] && $('type').options[0].value) || 0;
+          $('hidden').checked = Number(item.hidden) === 1;
+          $('isTop').checked = Number(item.is_top) === 1;
+          $('img').value = item.img || '';
+          $('editor').innerHTML = item.content || '';
+          setCover(item.img || '');
+        }).catch(function (err) { toast(err.message || '加载详情失败', 'error'); });
+      }
+
+      function setCover(url) {
+        var box = $('coverPreview');
+        if (!url) {
+          box.className = 'cover-preview';
+          box.innerHTML = '';
+          return;
+        }
+        box.className = 'cover-preview has-img';
+        box.innerHTML = '<img src="' + esc(url) + '" alt="">';
+      }
+
+      function encodeContent(html) {
+        try { return btoa(unescape(encodeURIComponent(html || ''))); } catch (e) { return ''; }
+      }
+
+      function save() {
+        var title = $('title').value.trim();
+        var typeId = Number($('type').value || 0);
+        if (!title) { toast('请填写标题', 'error'); $('title').focus(); return; }
+        if (!typeId) { toast('请选择分类', 'error'); return; }
+        var btn = $('saveBtn');
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        var payload = {
+          id: state.currentId || 0,
+          title: title,
+          type_id: typeId,
+          img: $('img').value.trim(),
+          hidden: $('hidden').checked ? 1 : 0,
+          is_top: $('isTop').checked ? 1 : 0,
+          content_b64: encodeContent($('editor').innerHTML)
+        };
+        api('/fubi_console/content/' + state.kind, { method: 'POST', body: JSON.stringify(payload) }).then(function (res) {
+          var id = res.data && res.data.id;
+          toast(kindLabel() + '已保存，前台刷新后生效', 'success');
+          return loadList().then(function () { if (id) loadItem(Number(id)); });
+        }).catch(function (err) {
+          toast(err.message || '保存失败', 'error');
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '保存';
+        });
+      }
+
+      function removeItem() {
+        if (!state.currentId) return;
+        if (!confirm('确定删除这篇' + kindLabel() + '？删除后不可恢复。')) return;
+        api('/fubi_console/content/' + state.kind + '?id=' + state.currentId, { method: 'DELETE' }).then(function () {
+          toast(kindLabel() + '已删除', 'success');
+          resetEditor();
+          return loadList();
+        }).catch(function (err) { toast(err.message || '删除失败', 'error'); });
+      }
+
+      function addType() {
+        var name = prompt('新分类名称');
+        if (!name || !name.trim()) return;
+        api('/fubi_console/content/' + state.kind + '/type', {
+          method: 'POST',
+          body: JSON.stringify({ name: name.trim() })
+        }).then(function () {
+          toast('分类已添加', 'success');
+          return loadList();
+        }).catch(function (err) { toast(err.message || '添加分类失败', 'error'); });
+      }
+
+      function upload(file) {
+        if (!file) return;
+        if (!/^image\//.test(file.type)) { toast('请选择图片文件', 'error'); return; }
+        var fd = new FormData();
+        fd.append('file', file);
+        toast('正在上传…');
+        fetch(apiBase + '/upload', {
+          method: 'POST', credentials: 'include', headers: authHeaders(), body: fd
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) { throw new Error('登录已失效，请返回控制台重新登录后再试'); }
+            if (Number(data.status) !== 200) throw new Error(data.msg || '上传失败');
+            var url = data.data && (data.data.image_url || data.data.url);
+            if (!url) throw new Error('上传成功但未返回图片地址');
+            $('img').value = url;
+            setCover(url);
+            toast('封面上传成功，记得点击保存', 'success');
+          });
+        }).catch(function (err) { toast(err.message || '上传失败', 'error'); });
+      }
+
+      function loadHomeNotice() {
+        $('noticeTitle').value = '';
+        $('noticeContent').value = '';
+        $('noticeEnabled').checked = true;
+        return api('/fubi_console/notice').then(function (res) {
+          var d = res.data || {};
+          $('noticeTitle').value = d.title || '';
+          $('noticeContent').value = d.content || '';
+          $('noticeEnabled').checked = Number(d.enabled) === 1;
+        }).catch(function (err) { toast(err.message || '公告加载失败', 'error'); });
+      }
+
+      function saveHomeNotice() {
+        var btn = $('saveHomeNotice');
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        api('/fubi_console/notice', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: $('noticeTitle').value.trim(),
+            content: $('noticeContent').value,
+            enabled: $('noticeEnabled').checked ? 1 : 0
+          })
+        }).then(function () {
+          toast('首页公告已保存，前台刷新后生效', 'success');
+        }).catch(function (err) {
+          toast(err.message || '保存失败', 'error');
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '保存公告';
+        });
+      }
+
+      function switchKind(kind) {
+        state.kind = kind;
+        state.currentId = 0;
+        renderTabs();
+        if (kind === 'notice') {
+          $('contentLayout').hidden = true;
+          $('homeNoticePanel').hidden = false;
+          loadHomeNotice();
+          return;
+        }
+        $('contentLayout').hidden = false;
+        $('homeNoticePanel').hidden = true;
+        $('filterType').value = '0';
+        loadList().then(resetEditor).catch(function () {});
+      }
+
+      /* toolbar */
+      $('toolbar').addEventListener('mousedown', function (e) {
+        if (e.target.tagName === 'BUTTON') e.preventDefault();
+      });
+      $('toolbar').addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-cmd]');
+        if (!btn) return;
+        var cmd = btn.dataset.cmd;
+        $('editor').focus();
+        if (cmd === 'h2' || cmd === 'h3' || cmd === 'blockquote') {
+          document.execCommand('formatBlock', false, cmd);
+        } else if (cmd === 'createLink') {
+          var url = prompt('链接地址', 'https://');
+          if (url) document.execCommand('createLink', false, url);
+        } else {
+          document.execCommand(cmd, false, null);
+        }
+      });
+
+      $('saveBtn').addEventListener('click', save);
+      $('saveHomeNotice').addEventListener('click', saveHomeNotice);
+      $('deleteBtn').addEventListener('click', removeItem);
+      $('newBtn').addEventListener('click', resetEditor);
+      $('addTypeBtn').addEventListener('click', addType);
+      $('filterType').addEventListener('change', loadList);
+      $('search').addEventListener('input', function () {
+        clearTimeout(window.__contentSearchTimer);
+        window.__contentSearchTimer = setTimeout(loadList, 300);
+      });
+      $('img').addEventListener('input', function () { setCover($('img').value.trim()); });
+      $('uploadBtn').addEventListener('click', function () { $('file').click(); });
+      $('file').addEventListener('change', function () { upload($('file').files && $('file').files[0]); $('file').value = ''; });
+      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (tab) {
+        tab.addEventListener('click', function () { switchKind(tab.dataset.kind); });
+      });
+
+      fetch('bootstrap.php?format=json', { cache: 'no-store' })
+        .then(function (res) { return res.json(); })
+        .then(function (cfg) {
+          if (!cfg || !cfg.ok) throw new Error('系统未安装或配置读取失败');
+          apiBase = cfg.apiBase;
+          return loadList().then(resetEditor);
+        })
+        .catch(function (err) {
+          $('list').innerHTML = '<div class="list-empty">' + esc(err.message || '加载失败') + '<br><a href="/fubiyun/">返回控制台登录</a></div>';
+          toast(err.message || '加载失败', 'error');
+        });
+    })();
+  </script>
+</body>
+</html>

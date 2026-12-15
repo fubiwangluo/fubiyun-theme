@@ -1,0 +1,69 @@
+/* ============ Fubiyun 购物车换肤（对齐盒子云订购页风格） ============ */
+
+/* 主按钮：方角纯蓝 */
+.el-button--primary {
+  background-color: #1677FF !important;
+  border-color: #1677FF !important;
+  border-radius: 2px !important;
+}
+
+.el-button--primary:hover,
+.el-button--primary:focus {
+  background-color: #3c8cff !important;
+  border-color: #3c8cff !important;
+}
+
+.el-button--mini,
+.el-button--small {
+  border-radius: 2px !important;
+}
+
+/* 输入框圆角收敛 */
+.el-input__inner {
+  border-radius: 2px;
+}
+
+/* 卡片与区块 */
+.goods .el-card {
+  border-radius: 4px;
+  box-shadow: 0 2px 12px rgba(20, 40, 80, .06);
+}
+
+/* 左侧边栏（订购产品/资源中心） */
+.el-aside.aside-menu,
+.aside-menu {
+  background: #fff !important;
+  border-right: 1px solid #eef0f4 !important;
+}
+
+.aside-menu .aside-item.is-active,
+.aside-menu .is-active {
+  color: #1677FF !important;
+  background: rgba(22, 119, 255, .06) !important;
+  border-right: 2px solid #1677FF;
+}
+
+/* 顶部导航 */
+.top-menu {
+  background: #fff !important;
+  border-bottom: 1px solid #eef0f4 !important;
+}
+
+/* 商品列表卡片 */
+.goodsList .goods-item,
+.goods-list .goods-item {
+  border-radius: 4px;
+  transition: box-shadow .25s, transform .25s;
+}
+
+.goodsList .goods-item:hover,
+.goods-list .goods-item:hover {
+  box-shadow: 0 10px 30px rgba(20, 40, 80, .12);
+  transform: translateY(-2px);
+}
+
+/* 价格强调 */
+.fb-price-strong,
+[class*="price"] .fb-num {
+  color: #1677FF;
+}

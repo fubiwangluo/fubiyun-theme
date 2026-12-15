@@ -1,0 +1,148 @@
+{include file="header"}
+<!-- 当前页面资源 -->
+<link rel="stylesheet" href="/web/fubiyun/css/journal.css?v=20261213v7">
+<script defer src="/web/fubiyun/js/news-pages.js?v=20261211v4"></script>
+</head>
+
+<body class="fb-body fb-page-news fb-jr-page">
+  {include file="public/header"}
+
+  <main class="fb-nj-main">
+    <section class="fb-nj-masthead">
+      <div class="fb-jr-wrap">
+        <div class="fb-nj-topline">
+          <span>THE FUBIYUN JOURNAL</span>
+          <span class="mid">VOL. 01 / DEC 2026</span>
+          <span>NOC 值班编辑部</span>
+        </div>
+
+        <div class="fb-nj-title-row">
+          <h1 data-fb-text="news_hero_title">云上观察<span>.</span></h1>
+          <p data-fb-text="news_hero_desc">线路、产品、机房与人的故事。<br>由伏笔云 NOC 值班组维护，重要变更同步到公告栏。</p>
+        </div>
+
+        <div class="fb-nj-nav">
+          <span>01 头条</span>
+          <span>02 最新</span>
+          <span>03 分类</span>
+          <span>04 订阅</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="fb-nj-ticker" aria-label="新闻频道">
+      <div class="fb-nj-ticker-track">
+        <span class="fb-nj-ticker-item"><i>✦</i> 线路升级</span>
+        <span class="fb-nj-ticker-item"><i>✦</i> 产品更新</span>
+        <span class="fb-nj-ticker-item"><i>✦</i> 运维手记</span>
+        <span class="fb-nj-ticker-item"><i>✦</i> 机房日常</span>
+        <span class="fb-nj-ticker-item"><i>✦</i> NOC 值班</span>
+        <span class="fb-nj-ticker-item"><i>✦</i> 线路升级</span>
+        <span class="fb-nj-ticker-item"><i>✦</i> 产品更新</span>
+        <span class="fb-nj-ticker-item"><i>✦</i> 运维手记</span>
+        <span class="fb-nj-ticker-item"><i>✦</i> 机房日常</span>
+        <span class="fb-nj-ticker-item"><i>✦</i> NOC 值班</span>
+      </div>
+    </div>
+
+    <section class="fb-nj-body">
+      <div class="fb-jr-wrap">
+        <div id="fbNewsIndex" v-cloak>
+          <!-- 头条 -->
+          <a class="fb-nj-feature" v-if="feature" :href="'/news-details.html?id=' + feature.id">
+            <div class="fb-nj-cover" :class="{ 'is-empty': !feature.img }">
+              <div class="img" v-if="feature.img" :style="{ backgroundImage: 'url(' + feature.img + ')' }"></div>
+              <span class="issue">FEATURED / 01</span>
+            </div>
+            <div class="fb-nj-feature-copy">
+              <span class="cat">TOP STORY</span>
+              <h2>{{ feature.title }}</h2>
+              <p>{{ feature.excerpt || '点击阅读这篇资讯的完整内容。' }}</p>
+              <div class="fb-nj-meta">
+                <span>{{ time(feature.create_time) }}</span>
+                <span class="read">阅读全文 →</span>
+              </div>
+            </div>
+          </a>
+          <div class="fb-nj-feature" v-else-if="loading">
+            <div class="fb-nj-loading"></div>
+          </div>
+          <div class="fb-nj-feature" v-else>
+            <div class="fb-nj-cover is-empty"><span class="issue">FEATURED / 01</span></div>
+            <div class="fb-nj-feature-copy">
+              <span class="cat">TOP STORY</span>
+              <h2>编辑部正在整理内容</h2>
+              <p>重要变更请先查看官方公告。</p>
+              <div class="fb-nj-meta"><a class="read" href="/announce.html">查看公告 →</a></div>
+            </div>
+          </div>
+
+          <!-- 最新 -->
+          <section class="fb-nj-section" v-if="list.length">
+            <div class="fb-jr-sec-head">
+              <div>
+                <span class="label">02 / LATEST</span>
+                <h2>最新发布</h2>
+              </div>
+              <a class="more" href="/news-classify.html">全部资讯 →</a>
+            </div>
+            <div class="fb-nj-latest">
+              <a class="fb-nj-card" v-for="item in list" :key="item.id" :href="'/news-details.html?id=' + item.id">
+                <div class="thumb"><div v-if="item.img" :style="{ backgroundImage: 'url(' + item.img + ')' }"></div></div>
+                <div class="body">
+                  <span class="cat">LATEST</span>
+                  <h3>{{ item.title }}</h3>
+                  <time>{{ time(item.create_time) }}</time>
+                </div>
+              </a>
+            </div>
+          </section>
+
+          <!-- 分类 -->
+          <section class="fb-nj-section" v-if="sections.length">
+            <div class="fb-jr-sec-head">
+              <div>
+                <span class="label">03 / SECTIONS</span>
+                <h2>分类阅读</h2>
+              </div>
+              <a class="more" href="/news-classify.html">全部频道 →</a>
+            </div>
+            <div class="fb-nj-cats">
+              <div class="fb-nj-cat-col" v-for="sec in sections" :key="sec.type.id">
+                <div class="fb-nj-cat-head">
+                  <b>{{ sec.type.name }}</b>
+                  <a :href="'/news-classify.html?id=' + sec.type.id + '&title=' + sec.type.name">更多 →</a>
+                </div>
+                <a class="fb-nj-cat-item" v-for="item in sec.list" :key="item.id" :href="'/news-details.html?id=' + item.id">
+                  <span class="thumb" v-if="item.img" :style="{ backgroundImage: 'url(' + item.img + ')' }"></span>
+                  <div>
+                    <h4>{{ item.title }}</h4>
+                    <time>{{ time(item.create_time) }}</time>
+                  </div>
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <!-- 底部 -->
+          <div class="fb-nj-bottom">
+            <div class="fb-nj-subscribe">
+              <span>SUBSCRIBE · 订阅更新</span>
+              <h3>不想错过下一次线路升级？</h3>
+              <p>收藏公告页，或联系我们加入用户通知群，重要维护会提前同步。</p>
+              <a href="/announce.html">订阅公告 →</a>
+            </div>
+            <div class="fb-nj-links">
+              <a class="fb-nj-link" href="/announce.html"><b>官方公告</b><span>维护、升级与政策</span><i>→</i></a>
+              <a class="fb-nj-link" href="/document.html"><b>帮助文档</b><span>产品使用与配置</span><i>→</i></a>
+              <a class="fb-nj-link" href="/contact.html"><b>联系值班</b><span>7×24 工程师在线</span><i>→</i></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {include file="footer"}
+</body>
+</html>

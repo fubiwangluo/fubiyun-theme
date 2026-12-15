@@ -1,0 +1,74 @@
+{include file="header"}
+<!-- 当前页面资源 -->
+<link rel="stylesheet" href="/web/fubiyun/css/journal.css?v=20261213v7">
+<script defer src="/web/fubiyun/js/news-pages.js?v=20261213v5"></script>
+</head>
+
+<body class="fb-body fb-page-announce-detail fb-jr-page">
+  {include file="public/header"}
+
+  <main class="fb-jd-main">
+    <div id="fbAnnounceDetail" v-cloak>
+      <section class="fb-jd-head">
+        <div class="fb-jr-wrap">
+          <div class="fb-jd-topline">
+            <a href="/announce.html">← 返回运维公报</a>
+            <span>SYSTEM NOTICES / RECORD</span>
+            <span>FUBIYUN NOC</span>
+          </div>
+
+          <template v-if="loading">
+            <div class="fb-jd-title">
+              <div class="fb-jd-skeleton" style="width:80px;height:20px;"></div>
+              <div class="fb-jd-skeleton" style="width:72%;height:44px;margin-top:16px;"></div>
+            </div>
+          </template>
+          <template v-else-if="item">
+            <div class="fb-jd-title">
+              <span class="fb-jd-kicker">{{ item.type || '公告' }}</span>
+              <h1>{{ item.title }}</h1>
+              <div class="fb-jd-meta">
+                <span>{{ time(item.create_time) }}</span>
+                <span>NO. {{ item.id }}</span>
+              </div>
+            </div>
+          </template>
+          <p v-else class="fb-jd-empty">内容不存在或已删除</p>
+        </div>
+      </section>
+
+      <section class="fb-jd-body" v-if="item">
+        <div class="fb-jr-wrap fb-jd-grid">
+          <article class="fb-jd-article">
+            <div class="fb-jd-content" v-html="item.content"></div>
+
+            <div class="fb-jd-page-nav" v-if="(item.prev && item.prev.id) || (item.next && item.next.id)">
+              <a v-if="item.prev && item.prev.id" :href="'/announce-details.html?id=' + item.prev.id">← 上一条 <b>{{ item.prev.title }}</b></a>
+              <a v-if="item.next && item.next.id" class="next" :href="'/announce-details.html?id=' + item.next.id">下一条 → <b>{{ item.next.title }}</b></a>
+            </div>
+
+            <a class="fb-jd-back" href="/announce.html">← 返回运维公报</a>
+          </article>
+
+          <aside class="fb-jd-side">
+            <div class="fb-jd-side-card">
+              <span>NOTICE</span>
+              <p>本公告由伏笔云 NOC 值班组发布。线路维护和产品升级会同步到用户中心。</p>
+              <a href="/contact.html">联系值班 →</a>
+            </div>
+
+            <div class="fb-jd-side-card">
+              <span>QUICK LINKS</span>
+              <a class="fb-jd-rel" href="/announce.html"><b>全部公告</b><time>维护 / 升级 / 活动</time></a>
+              <a class="fb-jd-rel" href="/news.html"><b>云上观察</b><time>线路与机房故事</time></a>
+              <a class="fb-jd-rel" href="/document.html"><b>帮助文档</b><time>产品使用与配置</time></a>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  {include file="footer"}
+</body>
+</html>

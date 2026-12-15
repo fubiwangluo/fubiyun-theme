@@ -1,0 +1,247 @@
+<style>
+  .fb-cfg { max-width: 1180px; margin: 0 auto; padding: 18px 4px 60px; font-size: 13px; color: #333; }
+  .fb-cfg h2 { font-size: 18px; margin: 4px 0 2px; color: #1a1a1a; }
+  .fb-cfg .sub { color: #888; margin-bottom: 18px; font-size: 12px; }
+  .fb-cfg .card { background: #fff; border: 1px solid #e8eaee; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .fb-cfg .card > h3 { font-size: 14px; font-weight: 600; margin: 0 0 14px; padding-left: 9px; border-left: 3px solid #2769ff; color: #1a1a1a; }
+  .fb-cfg .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 14px; }
+  .fb-cfg .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 14px; }
+  .fb-cfg label { display: block; font-size: 12px; color: #666; margin-bottom: 4px; }
+  .fb-cfg input[type=text], .fb-cfg select { width: 100%; box-sizing: border-box; height: 32px; border: 1px solid #dcdfe6; border-radius: 6px; padding: 0 10px; font-size: 12px; outline: none; }
+  .fb-cfg input[type=text]:focus, .fb-cfg select:focus { border-color: #2769ff; }
+  .fb-cfg input.wide { width: 100%; }
+  .fb-cfg .quick-row, .fb-cfg .sol-row { display: grid; grid-template-columns: 1.1fr 1.6fr 0.8fr 1.4fr; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #f0f1f4; align-items: end; }
+  .fb-cfg .sol-row { grid-template-columns: 1.1fr 1.2fr 2fr 1.2fr 1.2fr; }
+  .fb-cfg .head { font-size: 11px; color: #999; padding: 2px 0 6px; }
+  .fb-cfg .tip { background: #f4f8ff; border: 1px solid #d8e6ff; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; color: #3a5aa8; font-size: 12px; line-height: 1.8; }
+  .fb-cfg .save-bar { position: sticky; bottom: 0; background: #f5f7fa; padding: 12px 0; display: flex; gap: 12px; align-items: center; z-index: 5; }
+  .fb-cfg .btn-save { background: linear-gradient(135deg, #2769ff, #3e7bff); color: #fff; border: 0; height: 36px; padding: 0 34px; border-radius: 8px; font-size: 13px; cursor: pointer; box-shadow: 0 6px 16px rgba(39,105,255,.35); }
+  .fb-cfg .btn-save:disabled { opacity: .6; cursor: wait; }
+  .fb-cfg .msg { font-size: 12px; }
+  .fb-cfg .msg.ok { color: #23b383; }
+  .fb-cfg .msg.err { color: #ff4d4f; }
+  @media (max-width: 900px) { .fb-cfg .grid, .fb-cfg .grid3 { grid-template-columns: 1fr 1fr; } .fb-cfg .quick-row { grid-template-columns: 1fr 1fr; } .fb-cfg .sol-row { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<div class="fb-cfg" id="fbCfgApp">
+  <h2>Fubiyun 主题 · 页面内容配置</h2>
+  <div class="sub">以下内容保存后，官网首页对应板块实时生效；留空使用主题内置默认。</div>
+
+  <div class="tip">
+    配置存储于系统 plugin 表（模板插件），前台通过 <b>/console/v1/fubiyun/config</b> 读取；卸载主题会同时删除该配置，请注意备份。
+  </div>
+
+  <div class="card">
+    <h3>首页快捷入口条（5 项，自动轮播）</h3>
+    <div class="quick-row head"><span>标题</span><span>描述</span><span>图标</span><span>链接地址</span></div>
+    <div id="fbQuickRows"></div>
+  </div>
+
+  <div class="card">
+    <h3>畅销推荐板块</h3>
+    <div class="grid3">
+      <div><label>主标题</label><input type="text" id="fb_hot_title"></div>
+      <div style="grid-column: span 2;"><label>副标题</label><input type="text" id="fb_hot_sub"></div>
+    </div>
+    <div style="margin-top:10px;"><label>「查看全部」跳转地址</label><input type="text" id="fb_hot_more_url" style="max-width:420px;" placeholder="/cart/goodsList.htm"></div>
+  </div>
+
+  <div class="card">
+    <h3>行业解决方案（5 个标签页，留空的行不显示）</h3>
+    <div class="sol-row head"><span>标签名</span><span>标题</span><span>描述</span><span>数据(格式: 值,标签)</span><span>链接地址</span></div>
+    <div id="fbSolRows"></div>
+  </div>
+
+  <div class="card">
+    <h3>全球基础设施统计</h3>
+    <div class="grid" id="fbStatsGrid"></div>
+  </div>
+
+  <div class="card">
+    <h3>右侧悬浮按钮</h3>
+    <div class="grid">
+      <div style="grid-column: span 2;"><label>礼包按钮跳转地址（留空 = /activities.html）</label><input type="text" id="fb_gift_url"></div>
+      <div style="grid-column: span 2;"><label>客服按钮跳转地址（留空 = 使用系统二维码设置）</label><input type="text" id="fb_service_url"></div>
+    </div>
+  </div>
+
+  <div class="save-bar">
+    <button class="btn-save" id="fbSaveBtn" type="button">保存配置</button>
+    <span class="msg" id="fbSaveMsg"></span>
+  </div>
+</div>
+
+<script>
+(function () {
+  var STATS = [
+    ['regions', '国家和地区'], ['zones', '区域'], ['cdn', 'CDN 节点'], ['az', '可用区']
+  ];
+  var ICONS = [['gift', '礼包'], ['medal', '奖章'], ['card', '卡片'], ['cart', '购物车'], ['cloud', '云朵']];
+  var cfg = null;
+
+  /* 后台全局 Axios 实例（baseURL = /{DIR_ADMIN}/v1）；不存在时用 fetch 兜底 */
+  function api() {
+    if (window.Axios) return window.Axios;
+    var dir = '/' + (location.pathname.split('/')[1] || 'admin');
+    var jwt = localStorage.getItem('backJwt') || '';
+    return {
+      get: function (url) {
+        return fetch(dir + '/v1' + url, { headers: { Authorization: 'Bearer ' + jwt } }).then(function (r) { return r.json(); });
+      },
+      put: function (url, data) {
+        return fetch(dir + '/v1' + url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jwt },
+          body: JSON.stringify(data)
+        }).then(function (r) { return r.json(); });
+      }
+    };
+  }
+
+  function unwrap(res) {
+    /* Axios 实例返回 axios response；fetch 兜底直接返回 body */
+    return res && res.data && res.data.status !== undefined ? res.data : res;
+  }
+
+  function el(tag, cls, html) {
+    var d = document.createElement(tag);
+    if (cls) d.className = cls;
+    if (html !== undefined) d.innerHTML = html;
+    return d;
+  }
+
+  function input(value, placeholder) {
+    var i = document.createElement('input');
+    i.type = 'text';
+    i.value = value || '';
+    if (placeholder) i.placeholder = placeholder;
+    return i;
+  }
+
+  function renderQuick(items) {
+    var box = document.getElementById('fbQuickRows');
+    box.innerHTML = '';
+    for (var i = 0; i < 5; i++) {
+      (function (idx) {
+        var q = (items && items[idx]) || {};
+        var row = el('div', 'quick-row');
+        row.appendChild(input(q.title, '标题'));
+        row.appendChild(input(q.desc, '描述'));
+        var sel = document.createElement('select');
+        ICONS.forEach(function (ic) {
+          var o = document.createElement('option');
+          o.value = ic[0]; o.textContent = ic[1];
+          if ((q.icon || 'cloud') === ic[0]) o.selected = true;
+          sel.appendChild(o);
+        });
+        row.appendChild(sel);
+        row.appendChild(input(q.url, '/activities.html'));
+        box.appendChild(row);
+      })(i);
+    }
+  }
+
+  function renderSolutions(items) {
+    var box = document.getElementById('fbSolRows');
+    box.innerHTML = '';
+    for (var i = 0; i < 5; i++) {
+      (function (idx) {
+        var s = (items && items[idx]) || {};
+        var row = el('div', 'sol-row');
+        row.appendChild(input(s.tab, '标签名，如 游戏云解决方案'));
+        row.appendChild(input(s.title, '内容标题'));
+        row.appendChild(input(s.desc, '内容描述'));
+        var stats = (s.stats || []).map(function (st) { return (st[0] || '') + ',' + (st[1] || ''); }).join(' / ');
+        row.appendChild(input(stats, '优秀,客户满意度 / 高效,售后效率'));
+        row.appendChild(input(s.url, '/solution/game.html'));
+        box.appendChild(row);
+      })(i);
+    }
+  }
+
+  function renderStats(stats) {
+    var grid = document.getElementById('fbStatsGrid');
+    grid.innerHTML = '';
+    STATS.forEach(function (st) {
+      var wrap = el('div');
+      wrap.appendChild(el('label', '', st[1]));
+      wrap.appendChild(input((stats && stats[st[0]]) || '', st[1]));
+      wrap.firstChild.setAttribute('data-key', st[0]);
+      grid.appendChild(wrap);
+    });
+  }
+
+  function collect() {
+    var q = [];
+    document.querySelectorAll('#fbQuickRows .quick-row').forEach(function (row) {
+      var ins = row.querySelectorAll('input, select');
+      q.push({ title: ins[0].value.trim(), desc: ins[1].value.trim(), icon: ins[2].value, url: ins[3].value.trim() });
+    });
+    var s = [];
+    document.querySelectorAll('#fbSolRows .sol-row').forEach(function (row) {
+      var ins = row.querySelectorAll('input');
+      var stats = (ins[3].value || '').split('/').map(function (pair) {
+        var p = pair.split(',');
+        return [p[0].trim(), (p[1] || '').trim()];
+      }).filter(function (p) { return p[0]; });
+      s.push({ tab: ins[0].value.trim(), title: ins[1].value.trim(), desc: ins[2].value.trim(), stats: stats, url: ins[4].value.trim() });
+    });
+    var stats = {};
+    document.querySelectorAll('#fbStatsGrid input').forEach(function (inp) {
+      stats[inp.getAttribute('data-key')] = inp.value.trim();
+    });
+    return {
+      quick_items: q,
+      hot_title: document.getElementById('fb_hot_title').value.trim(),
+      hot_sub: document.getElementById('fb_hot_sub').value.trim(),
+      hot_more_url: document.getElementById('fb_hot_more_url').value.trim(),
+      solutions: s,
+      stats: stats,
+      gift_url: document.getElementById('fb_gift_url').value.trim(),
+      service_url: document.getElementById('fb_service_url').value.trim()
+    };
+  }
+
+  function load() {
+    api().get('/template/fubiyun/content/admin_config').then(function (res) {
+      var body = unwrap(res);
+      if (body && body.status === 200) {
+        cfg = body.data || {};
+        renderQuick(cfg.quick_items);
+        renderSolutions(cfg.solutions);
+        document.getElementById('fb_hot_title').value = cfg.hot_title || '';
+        document.getElementById('fb_hot_sub').value = cfg.hot_sub || '';
+        document.getElementById('fb_hot_more_url').value = cfg.hot_more_url || '';
+        document.getElementById('fb_gift_url').value = cfg.gift_url || '';
+        document.getElementById('fb_service_url').value = cfg.service_url || '';
+        renderStats(cfg.stats);
+      }
+    });
+  }
+
+  document.getElementById('fbSaveBtn').addEventListener('click', function () {
+    var btn = this;
+    var msg = document.getElementById('fbSaveMsg');
+    btn.disabled = true;
+    msg.className = 'msg';
+    msg.textContent = '保存中…';
+    api().put('/template/fubiyun/content/set_config', collect()).then(function (res) {
+      var body = unwrap(res);
+      if (body && body.status === 200) {
+        msg.className = 'msg ok';
+        msg.textContent = '✓ 保存成功，前台已生效';
+      } else {
+        msg.className = 'msg err';
+        msg.textContent = (body && body.msg) || '保存失败';
+      }
+      btn.disabled = false;
+    }).catch(function () {
+      msg.className = 'msg err';
+      msg.textContent = '网络错误';
+      btn.disabled = false;
+    });
+  });
+
+  load();
+})();
+</script>

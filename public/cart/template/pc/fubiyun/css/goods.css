@@ -1,0 +1,749 @@
+/* ==========================================================================
+   Fubiyun 商品购买页（/cart/goods.htm）皮肤
+   作用于两层：
+     1) 外层壳子 —— 本目录 goods.php 里的 .config-box / .content
+     2) 内层配置界面 —— 后端渲染后注入的 .template.common-config（插件 mf_finance 的 goods.html）
+   注意：内层 DOM 是插件模板，不在本主题目录里，所以这里只用 CSS 覆盖，不改插件文件，
+        插件升级不会被冲掉。
+   优先级：插件样式是运行时注入到 body 的，同样权重时它排在后面会赢。插件的选择器形如
+        .common-config .common-box .xxx .yyy（4 个类），所以这里内容区统一用
+        .goods .config-box .xxx .yyy（多一层类）保证压得住。改选择器时别把这个前缀删掉。
+   尺寸单位：主题的 rem 随视口缩放（>750px 按 1920 设计稿，1rem=100px@1920），
+        而插件那套 rem 是按桌面基准写的，手机上会整体缩一半（字只剩 7px）。
+        所以这里文字和控件尺寸统一用 px，保证 1280 笔记本到手机上都能看清。
+   ========================================================================== */
+
+/* ============ 一、页面骨架 ============ */
+
+.template {
+  height: 100%;
+}
+
+.main-card {
+  height: 100%;
+}
+
+.config-box {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  flex: 1;
+}
+
+/* 内容白卡：只命中外层那张卡，不含底部下单栏里的 .main-card */
+.goods .config-box > .content > .template > .main-card {
+  box-sizing: border-box;
+  padding: 24px 28px 28px;
+  border: 1px solid rgba(20, 40, 80, 0.06);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(20, 40, 80, 0.05);
+}
+
+/* 页面主区域底部留出固定下单栏的高度（限定层级，避免命中下单栏内部的 .el-main） */
+.goods > .el-container > .el-container > .el-main {
+  padding-bottom: 100px !important;
+}
+
+/* 商品标题 */
+.goods .config-box .pro-tit {
+  padding-bottom: 16px;
+  margin: 0 0 26px;
+  border-bottom: 1px solid #eef1f6;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #1c2330;
+}
+
+/* ============ 二、配置项 ============ */
+
+.goods .config-box .common-box {
+  padding-bottom: 0;
+}
+
+.goods .config-box .common-box .config-item {
+  margin-top: 24px;
+}
+
+.goods .config-box .common-box .config-item:first-child {
+  margin-top: 0;
+}
+
+.goods .config-box .common-box .config-tit {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  color: #1c2330;
+}
+
+.goods .config-box .common-box .config-tit::before {
+  top: 50%;
+  width: 3px;
+  height: 15px;
+  margin-top: -7.5px;
+  border-radius: 2px;
+}
+
+/* 描述文字 */
+.goods .config-box .common-box .config-item .des,
+.goods .config-box .common-box .description {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #8a94a6;
+}
+
+/* ============ 三、表单控件 ============ */
+
+.goods .config-box .common-box .el-select {
+  width: 320px;
+  max-width: 100%;
+}
+
+.goods .config-box .common-box .el-select input,
+.goods .config-box .common-box .el-select .el-input__inner {
+  width: 100%;
+  height: 40px;
+  line-height: 40px;
+  font-size: 14px;
+  border-color: #dfe3ea;
+  border-radius: 6px;
+}
+
+.goods .config-box .common-box .el-input__inner {
+  border-radius: 6px;
+}
+
+.goods .config-box .common-box .el-input__inner:focus,
+.goods .config-box .common-box .el-select .el-input.is-focus .el-input__inner {
+  border-color: var(--color-primary);
+}
+
+.goods .config-box .common-box .el-input-number {
+  width: 140px;
+}
+
+.goods .config-box .common-box .el-input-number .el-input__inner {
+  height: 40px;
+  line-height: 40px;
+  font-size: 14px;
+}
+
+/* 主机名 / 主机密码 / 自定义字段 */
+.goods .config-box .common-box .config-item.host .el-input,
+.goods .config-box .common-box .custom-filed-box .el-input {
+  width: 320px;
+  max-width: 100%;
+}
+
+.goods .config-box .common-box .custom-filed-box .el-textarea__inner {
+  font-size: 14px;
+  border-radius: 6px;
+}
+
+.goods .config-box .common-box .config-item .el-icon-refresh {
+  margin-left: 10px;
+  font-size: 16px;
+  color: #8a94a6;
+}
+
+.goods .config-box .common-box .config-item .el-icon-refresh:hover {
+  color: var(--color-primary);
+}
+
+/* 单位后缀 */
+.goods .config-box .common-box .config-item .unit {
+  margin-left: 8px;
+  font-size: 14px;
+  color: #5a6478;
+}
+
+/* ============ 四、点选类配置（套餐 / 镜像 / 数据中心 / 级联） ============ */
+
+.goods .config-box .common-box .click-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 0;
+  overflow: visible;
+}
+
+.goods .config-box .common-box .click-select .item {
+  position: relative;
+  float: none;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 104px;
+  height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid #dfe3ea;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 14px;
+  line-height: 38px;
+  text-align: center;
+  color: #2b2b2b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 0.18s, background 0.18s, color 0.18s;
+}
+
+.goods .config-box .common-box .click-select .item:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.goods .config-box .common-box .click-select .item.com-active {
+  border-color: var(--color-primary);
+  background: #f0f6ff;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+/* 用描边 + 底色表示选中，去掉原来的角标和对勾，避免短文字被角标压住 */
+.goods .config-box .common-box .com-active::after,
+.goods .config-box .common-box .com-active .el-icon-check {
+  display: none;
+}
+
+/* 数据中心：左对齐 + 国旗 */
+.goods .config-box .common-box .click-select.area .item {
+  padding: 0 12px;
+  text-align: left;
+}
+
+.goods .config-box .common-box .click-select.area .item img {
+  width: 18px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+/* 操作系统 + 版本：两个下拉并排 */
+.goods .config-box .common-box .op-sysyem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.goods .config-box .common-box .op-sysyem .el-input {
+  width: auto;
+}
+
+.goods .config-box .common-box .op-sysyem .system {
+  width: 200px;
+}
+
+.goods .config-box .common-box .op-sysyem .system .el-input__inner {
+  padding-left: 34px;
+}
+
+.goods .config-box .common-box .op-sysyem .el-input__prefix img {
+  width: 18px;
+  height: 18px;
+}
+
+/* ============ 五、数量滑块 ============ */
+
+.goods .config-box .common-box .config-item .slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.goods .config-box .common-box .config-item .slider .el-slider {
+  width: 340px;
+  max-width: 100%;
+  margin: 0;
+}
+
+.goods .config-box .common-box .config-item .slider .min,
+.goods .config-box .common-box .config-item .slider .max {
+  min-width: 18px;
+  font-size: 13px;
+  color: #8a94a6;
+  text-align: center;
+}
+
+.goods .config-box .common-box .config-item .slider .el-input {
+  width: 76px;
+  margin-left: 0;
+}
+
+/* ============ 六、底部下单栏 ============ */
+
+/* 插件本身的设计是：整条 fixed 通栏，左侧用 190px 透明占位避开侧边栏。
+   这里保留该结构，去掉之前误加的 left/right/padding —— 那会让整条右移，
+   把「立即购买」推出屏幕点不到。 */
+.goods .config-box .f-order {
+  left: 0;
+  right: 0;
+  width: auto;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.goods .config-box .f-order .l-empty {
+  width: 190px;
+  height: 80px;
+}
+
+.goods .config-box .f-order .el-main {
+  padding: 0 28px;
+  background: #fff;
+  border-top: 1px solid #eef1f6;
+  box-shadow: 0 -6px 24px rgba(20, 40, 80, 0.08);
+}
+
+.goods .config-box .f-order .main-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  height: 80px;
+}
+
+.goods .config-box .f-order .left {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.goods .config-box .f-order .time,
+.goods .config-box .f-order .num {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  line-height: 1;
+}
+
+.goods .config-box .f-order .l-txt {
+  margin-right: 8px;
+  font-size: 13px;
+  color: #7a8496;
+  white-space: nowrap;
+}
+
+.goods .config-box .f-order .duration-select {
+  width: 118px;
+}
+
+.goods .config-box .f-order .el-input-number {
+  width: 118px;
+}
+
+.goods .config-box .f-order .el-input__inner {
+  height: 36px;
+  line-height: 36px;
+  font-size: 14px;
+  border-radius: 6px;
+}
+
+.goods .config-box .f-order .el-input__inner:focus,
+.goods .config-box .f-order .el-select .el-input.is-focus .el-input__inner {
+  border-color: var(--color-primary);
+}
+
+.goods .config-box .f-order .mid {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: #5a6478;
+}
+
+.goods .config-box .f-order .link {
+  border-bottom: 1px dashed #c9ced8;
+  font-size: 13px;
+  color: #7a8496;
+  cursor: pointer;
+}
+
+.goods .config-box .f-order .link:hover {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.goods .config-box .f-order .line-empty {
+  height: 18px;
+  margin: 0;
+  border-left: 1px dashed #e3e8f0;
+}
+
+.goods .config-box .f-order .bot-price .new {
+  display: flex;
+  align-items: baseline;
+  font-size: 14px;
+  color: var(--color-price-text);
+}
+
+.goods .config-box .f-order .bot-price .new span {
+  margin-left: 2px;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.goods .config-box .f-order .bot-price .old .show {
+  font-size: 13px;
+}
+
+/* 优惠码 / 活动码按钮：默认样式太素，且容易被挤成一条细块 */
+.goods .config-box .f-order .discount-text {
+  display: inline-block;
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border: 1px solid rgba(22, 119, 255, 0.35);
+  border-radius: 4px;
+  background: #f0f6ff;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-primary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.goods .config-box .f-order .discount-text:hover {
+  border-color: var(--color-primary);
+  background: #eaf3ff;
+}
+
+.goods .config-box .f-order .bot-price .old {
+  gap: 8px;
+}
+
+.goods .config-box .f-order .bot-price .total-icon {
+  margin-left: 4px;
+  font-size: 13px;
+  color: #9aa4b2;
+}
+
+.goods .config-box .f-order .right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.goods .config-box .f-order .right .add-cart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(22, 119, 255, 0.35);
+  border-radius: 8px;
+  background: #f5f9ff;
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.goods .config-box .f-order .right .add-cart:hover {
+  border-color: var(--color-primary);
+  background: #eaf3ff;
+}
+
+.goods .config-box .f-order .right .buy {
+  box-sizing: border-box;
+  width: auto;
+  min-width: 132px;
+  height: 44px;
+  margin-left: 0;
+  padding: 0 22px;
+  border-radius: 8px;
+  background: var(--color-primary);
+  box-shadow: 0 6px 16px rgba(22, 119, 255, 0.28);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 44px;
+  text-align: center;
+  color: #fff;
+  transition: background 0.18s, box-shadow 0.18s;
+}
+
+.goods .config-box .f-order .right .buy:hover {
+  background: #3c8cff;
+  box-shadow: 0 8px 20px rgba(22, 119, 255, 0.34);
+}
+
+/* ============ 七、商品快捷切换（后台开启后显示） ============ */
+
+.goods .config-box .goods-item-name {
+  display: inline-block;
+  margin-bottom: 22px;
+  padding: 7px 16px;
+  border: 1px solid var(--color-primary);
+  border-radius: 6px;
+  background: #f5f9ff;
+  font-size: 14px;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.goods .config-box .goods-item-name:hover {
+  background: #eaf3ff;
+}
+
+/* 切换浮层挂在 body 上，不能用 .config-box 前缀 */
+.goods-change-box {
+  max-width: 100%;
+}
+
+.goods-change-box .goods-item-box {
+  max-height: 460px;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.goods-change-box .goods-item-box .goods-group-item {
+  margin-bottom: 18px;
+}
+
+.goods-change-box .goods-item-box .goods-group-item .goods-group-name {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c2330;
+}
+
+.goods-change-box .goods-item-box .goods-group-item .goods-group-info {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 10px;
+  row-gap: 8px;
+}
+
+.goods-change-box .goods-item-box .goods-group-item .goods-group-info .option-name {
+  font-size: 13px;
+  color: #5a6478;
+  cursor: pointer;
+}
+
+.goods-change-box .goods-item-box .goods-group-item .goods-group-info .option-name:hover {
+  color: var(--color-primary);
+}
+
+/* ============ 八、手机端（≤750px） ============ */
+/* 主题在手机上把根字号切成 750 设计稿基准，插件那套 rem 会缩一半，
+   所以这里把配置界面的字号、控件尺寸、间距全部用 px 明确写死。 */
+
+@media screen and (max-width: 750px) {
+  /* 标题与卡片 */
+  .goods .config-box > .content > .template > .main-card {
+    padding: 16px 14px 20px;
+    border-radius: 10px;
+  }
+
+  .goods .config-box .pro-tit {
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    font-size: 19px;
+  }
+
+  /* 配置项 */
+  .goods .config-box .common-box .config-item {
+    margin-top: 18px;
+  }
+
+  .goods .config-box .common-box .config-tit {
+    margin-bottom: 10px;
+    font-size: 15px;
+  }
+
+  /* 控件铺满一行，加大点击区域 */
+  .goods .config-box .common-box .el-select {
+    width: 100%;
+  }
+
+  .goods .config-box .common-box .el-select input,
+  .goods .config-box .common-box .el-select .el-input__inner,
+  .goods .config-box .common-box .el-input__inner {
+    height: 42px;
+    line-height: 42px;
+    font-size: 14px;
+  }
+
+  .goods .config-box .common-box .el-input-number {
+    width: 100%;
+  }
+
+  .goods .config-box .common-box .config-item.host .el-input,
+  .goods .config-box .common-box .custom-filed-box .el-input {
+    width: 100%;
+  }
+
+  /* 点选块：一列两个，左对齐 */
+  .goods .config-box .common-box .click-select {
+    gap: 8px;
+  }
+
+  .goods .config-box .common-box .click-select .item {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    height: 44px;
+    padding: 0 12px;
+    line-height: 42px;
+    font-size: 14px;
+    text-align: left;
+  }
+
+  .goods .config-box .common-box .click-select.area .item {
+    padding: 0 10px;
+  }
+
+  .goods .config-box .common-box .click-select.area .item img {
+    margin-right: 6px;
+  }
+
+  /* 滑块：第一行 最小值 + 滑条 + 最大值，第二行数字输入框 */
+  .goods .config-box .common-box .config-item .slider {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+
+  .goods .config-box .common-box .config-item .slider .min,
+  .goods .config-box .common-box .config-item .slider .max,
+  .goods .config-box .common-box .config-item .slider .el-slider {
+    order: 1;
+  }
+
+  .goods .config-box .common-box .config-item .slider .el-slider {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .goods .config-box .common-box .config-item .slider .el-input-number {
+    order: 2;
+    flex: 0 0 100%;
+    width: 100%;
+    margin: 0;
+  }
+
+  .goods .config-box .common-box .config-item .slider .el-input {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  /* 操作系统 + 版本：竖排 */
+  .goods .config-box .common-box .op-sysyem {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .goods .config-box .common-box .op-sysyem .system {
+    width: 100%;
+  }
+
+  /* 底部下单栏：两行 —— 上行选时长/数量，下行价格 + 下单 */
+  .goods .config-box .f-order .l-empty {
+    display: none;
+  }
+
+  .goods .config-box .f-order .el-main {
+    padding: 0 12px;
+  }
+
+  .goods .config-box .f-order .main-card {
+    flex-wrap: wrap;
+    gap: 8px;
+    height: auto;
+    padding: 8px 0 10px;
+  }
+
+  .goods .config-box .f-order .left {
+    flex: 1 1 100%;
+    gap: 10px;
+  }
+
+  .goods .config-box .f-order .left .time,
+  .goods .config-box .f-order .left .num {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .goods .config-box .f-order .l-txt {
+    margin-right: 6px;
+    font-size: 12px;
+  }
+
+  .goods .config-box .f-order .duration-select,
+  .goods .config-box .f-order .el-input-number {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .goods .config-box .f-order .el-input__inner {
+    height: 36px;
+    line-height: 36px;
+  }
+
+  /* 价格挪到左边，按钮在右 */
+  .goods .config-box .f-order .mid {
+    flex: 1 1 auto;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .goods .config-box .f-order .bot-price {
+    order: -1;
+    margin-left: 0;
+  }
+
+  .goods .config-box .f-order .bot-price .new span {
+    font-size: 22px;
+  }
+
+  .goods .config-box .f-order .bot-price .old {
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+
+  /* 「配置摘要 / 费用明细」是 hover 触发的浮层，手机上点不出来，直接隐藏 */
+  .goods .config-box .f-order .link,
+  .goods .config-box .f-order .line-empty {
+    display: none;
+  }
+
+  .goods .config-box .f-order .right {
+    flex: 0 0 auto;
+    gap: 8px;
+  }
+
+  .goods .config-box .f-order .right .add-cart {
+    width: 40px;
+    height: 40px;
+  }
+
+  .goods .config-box .f-order .right .buy {
+    min-width: 104px;
+    height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
+    line-height: 40px;
+  }
+
+  /* 页面底部留出更高的下单栏空间 */
+  .goods > .el-container > .el-container > .el-main {
+    padding-bottom: 132px !important;
+  }
+}
+
+/* 超窄屏：按钮再收一点 */
+@media screen and (max-width: 400px) {
+  .goods .config-box .f-order .right .buy {
+    min-width: 96px;
+    padding: 0 12px;
+  }
+}

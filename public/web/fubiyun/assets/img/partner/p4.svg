@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="190" height="56" viewBox="0 0 190 56">
+  <g transform="translate(2,7)">
+    <path d="M21 5l13 7.5v15L21 35 8 27.5v-15L21 5z" fill="none" stroke="#7a4dd6" stroke-width="3.4" stroke-linejoin="round"/><path d="M8 12.5L21 20l13-7.5M21 20v15" fill="none" stroke="#7a4dd6" stroke-width="2.8"/>
+  </g>
+  <text x="46" y="27" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="17" font-weight="700" fill="#25324a">凌云智算</text>
+  <text x="46.5" y="43" font-family="Arial,Helvetica,sans-serif" font-size="9" letter-spacing="2.6" fill="#b18cff">CLOUDWISE</text>
+</svg>

@@ -1,0 +1,85 @@
+-- Fubiyun 控制台插件数据表
+-- 适用：智简魔方 ZJMF 10.7.x
+-- 说明：正常情况下安装 FubiConsole 插件时会自动建表并写入默认数据；
+--       本文件用于手动安装或恢复表结构。
+
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `fubi_seo` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `page_key` varchar(50) NOT NULL DEFAULT '' COMMENT '页面标识',
+  `title` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO标题',
+  `keywords` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO关键词',
+  `description` varchar(500) NOT NULL DEFAULT '' COMMENT 'SEO描述',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_page_key` (`page_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Fubiyun 官网SEO配置';
+
+CREATE TABLE IF NOT EXISTS `fubi_carousel` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) NOT NULL DEFAULT '' COMMENT '标题',
+  `img` varchar(1000) NOT NULL DEFAULT '' COMMENT '电脑端图片地址',
+  `img_mobile` varchar(1000) NOT NULL DEFAULT '' COMMENT '手机端图片地址',
+  `url` varchar(1000) NOT NULL DEFAULT '' COMMENT '跳转链接',
+  `sort` int(11) NOT NULL DEFAULT '0' COMMENT '排序',
+  `show` tinyint(4) NOT NULL DEFAULT '1' COMMENT '是否显示 0否 1是',
+  `create_time` int(11) NOT NULL DEFAULT '0',
+  `update_time` int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Fubiyun 首页轮播图';
+
+CREATE TABLE IF NOT EXISTS `fubi_home_grid` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `slot` tinyint(4) NOT NULL DEFAULT '0' COMMENT '位置 1-6',
+  `title` varchar(100) NOT NULL DEFAULT '' COMMENT '标题',
+  `subtitle` varchar(200) NOT NULL DEFAULT '' COMMENT '副标题',
+  `url` varchar(1000) NOT NULL DEFAULT '' COMMENT '跳转链接',
+  `icon` varchar(1000) NOT NULL DEFAULT '' COMMENT '图标地址',
+  `theme` varchar(30) NOT NULL DEFAULT 'blue' COMMENT '主题色',
+  `show` tinyint(4) NOT NULL DEFAULT '1' COMMENT '是否显示 0否 1是',
+  `update_time` int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_slot` (`slot`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Fubiyun 首页六宫格入口';
+
+CREATE TABLE IF NOT EXISTS `fubi_honor` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(200) NOT NULL DEFAULT '' COMMENT '证书名称',
+  `img` varchar(1000) NOT NULL DEFAULT '' COMMENT '证书图片',
+  `sort` int(11) NOT NULL DEFAULT '0',
+  `show` tinyint(4) NOT NULL DEFAULT '1',
+  `update_time` int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Fubiyun 资质与荣誉';
+
+CREATE TABLE IF NOT EXISTS `fubi_site_text` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `setting_key` varchar(64) NOT NULL DEFAULT '' COMMENT '设置标识',
+  `value` longtext NOT NULL COMMENT '文案内容',
+  `update_time` int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_setting_key` (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Fubiyun 网站页面文案';
+
+CREATE TABLE IF NOT EXISTS `fubi_home_notice` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(200) NOT NULL DEFAULT '' COMMENT '公告标题',
+  `content` text NOT NULL COMMENT '公告正文',
+  `enabled` tinyint(4) NOT NULL DEFAULT '1' COMMENT '是否启用 0否 1是',
+  `update_time` int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Fubiyun 首页公告弹窗';
+
+-- 默认首页公告弹窗
+INSERT INTO `fubi_home_notice` (`id`, `title`, `content`, `enabled`, `update_time`)
+VALUES (1, '香港 CN2 节点升级完成', '香港 CN2 GIA 线路已完成扩容，晚高峰丢包率进一步降低。本次升级无感知，无需任何操作。', 1, UNIX_TIMESTAMP())
+ON DUPLICATE KEY UPDATE `id` = `id`;
+
+-- 默认六宫格入口
+INSERT IGNORE INTO `fubi_home_grid` (`slot`, `title`, `subtitle`, `url`, `icon`, `theme`, `show`, `update_time`) VALUES
+(1, '百站公益', '免费建站扶持计划', '/', '', 'pink', 1, UNIX_TIMESTAMP()),
+(2, '推介计划', '推荐好友赚取奖励', '/', '', 'blue', 1, UNIX_TIMESTAMP()),
+(3, '代理加盟', '申请成为区域代理', '/', '', 'violet', 1, UNIX_TIMESTAMP()),
+(4, '宝塔面板', '服务器管理面板', 'https://www.bt.cn/', '', 'cyan', 1, UNIX_TIMESTAMP()),
+(5, '广告位 1', '占位广告位，可在控制台替换', '', '', 'orange', 1, UNIX_TIMESTAMP()),
+(6, '广告位 2', '占位广告位，可在控制台替换', '', '', 'rose', 1, UNIX_TIMESTAMP());

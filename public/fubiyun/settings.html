@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("fb-embed");</script>
+  <title>网站设置 - Fubiyun 控制台</title>
+  <link rel="icon" href="/fubiyun/favicon.svg">
+  <style>
+    :root {
+      --primary: #1677ff;
+      --primary-deep: #095ff0;
+      --ink: #1c2330;
+      --muted: #667085;
+      --line: #e6eaf2;
+      --bg: #f4f6fb;
+      --card: #fff;
+      --danger: #e5484d;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+      padding: 0 24px;
+      background: rgba(255,255,255,.88);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; }
+    .brand span { color: var(--muted); font-size: 13px; font-weight: 400; }
+    .back {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: #fff; color: var(--ink);
+      font-size: 13px;
+    }
+    .back:hover { border-color: rgba(22,119,255,.4); color: var(--primary); }
+    .wrap { max-width: 1180px; margin: 24px auto 60px; padding: 0 20px; }
+    .layout { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .side {
+      position: sticky;
+      top: 88px;
+      padding: 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(31,55,110,.05);
+    }
+    .side-title { padding: 8px 10px 10px; color: #98a2b3; font-size: 11px; letter-spacing: 1.4px; }
+    .setting-tab {
+      display: flex; align-items: center; width: 100%;
+      height: 40px; padding: 0 12px; margin: 2px 0;
+      border: 0; border-radius: 10px; background: transparent;
+      color: #475467; font-size: 13px; text-align: left; cursor: pointer;
+    }
+    .setting-tab:hover { background: #f5f8ff; color: var(--primary); }
+    .setting-tab.is-active { background: #edf4ff; color: var(--primary); font-weight: 600; }
+    .main { min-width: 0; }
+    .card {
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(31,55,110,.05);
+    }
+    .card-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 20px; }
+    .card-head h2 { margin: 0; font-size: 20px; }
+    .card-head p { margin: 8px 0 0; max-width: 720px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .panel { display: none; }
+    .panel.is-active { display: block; }
+    .field { margin-bottom: 16px; }
+    .field:last-child { margin-bottom: 0; }
+    .field > label { display: block; margin-bottom: 7px; color: #344054; font-size: 13px; font-weight: 600; }
+    .field .hint { margin: 6px 0 0; color: #98a2b3; font-size: 12px; line-height: 1.6; }
+    .field input[type=text], .field textarea {
+      display: block; width: 100%;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .field input[type=text] { height: 40px; }
+    .field textarea { min-height: 80px; padding: 10px 12px; line-height: 1.7; resize: vertical; }
+    .field input[type=text]:focus, .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,119,255,.12); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+    .media-row { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+    .media-preview {
+      width: 156px; height: 78px; flex: none;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--line); border-radius: 12px; background: #f8fafc;
+      overflow: hidden;
+    }
+    .media-preview img { max-width: 100%; max-height: 100%; display: block; object-fit: contain; }
+    .media-preview.is-qr { width: 96px; height: 96px; }
+    .media-empty { color: #98a2b3; font-size: 12px; text-align: center; line-height: 1.5; }
+    .media-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .honor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 26px 0 14px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .honor-head h3 { margin: 0; font-size: 16px; }
+    .honor-head p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .honor-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .honor-item {
+      display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px;
+      padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fbfcff;
+    }
+    .honor-thumb {
+      width: 88px; height: 88px; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden;
+    }
+    .honor-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+    .honor-thumb span { color: #98a2b3; font-size: 11px; text-align: center; line-height: 1.4; }
+    .honor-body { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .honor-body input[type=text] { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; outline: none; }
+    .honor-body input[type=text]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,119,255,.1); }
+    .honor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .honor-actions .btn { height: 30px; padding: 0 9px; border-radius: 7px; font-size: 11px; }
+    .honor-actions .check { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
+    .honor-actions .check input { width: 14px; height: 14px; accent-color: var(--primary); }
+    .honor-empty { grid-column: 1 / -1; padding: 22px; border: 1px dashed var(--line); border-radius: 12px; color: #98a2b3; text-align: center; font-size: 12px; }
+    .actions { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .actions .tip { color: #98a2b3; font-size: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 40px; padding: 0 18px; border-radius: 10px;
+      border: 1px solid transparent; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: .2s;
+    }
+    .btn.primary { background: linear-gradient(135deg, var(--primary), var(--primary-deep)); color: #fff; box-shadow: 0 8px 20px rgba(22,119,255,.22); }
+    .btn.primary:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(22,119,255,.30); }
+    .btn.ghost { background: #fff; border-color: var(--line); color: var(--ink); }
+    .btn.ghost:hover { border-color: rgba(22,119,255,.4); color: var(--primary); }
+    .btn:disabled { opacity: .6; cursor: not-allowed; transform: none !important; }
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; z-index: 50;
+      transform: translate(-50%, 12px);
+      max-width: 90vw; padding: 11px 18px;
+      border-radius: 10px; background: rgba(28,35,48,.92);
+      color: #fff; font-size: 13px; opacity: 0; pointer-events: none; transition: .22s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: rgba(190,40,45,.95); }
+    .toast.success { background: rgba(12,130,88,.95); }
+    .loading { padding: 60px 0; text-align: center; color: var(--muted); }
+    .fb-embed .topbar { display: none !important; }
+    .fb-embed .wrap { margin-top: 0; max-width: none; padding: 12px 14px 20px; }
+    .fb-embed .side { top: 12px; }
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: 1fr; }
+      .side { position: static; display: flex; overflow-x: auto; gap: 4px; padding: 8px; }
+      .side-title { display: none; }
+      .setting-tab { width: auto; white-space: nowrap; }
+      .card { padding: 18px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .honor-list { grid-template-columns: 1fr; }
+      .topbar { padding: 0 14px; }
+      .brand span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/fubiyun/favicon.svg" alt="">
+      Fubiyun 控制台 <span>/ 网站设置</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <a class="back" href="/" target="_blank" rel="noopener">预览官网 ↗</a>
+      <a class="back" href="/fubiyun/">← 返回控制台</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="layout">
+      <aside class="side">
+        <div class="side-title">SITE SETTINGS</div>
+        <button class="setting-tab is-active" type="button" data-tab="basic">基础设置</button>
+        <button class="setting-tab" type="button" data-tab="footer">页脚设置</button>
+        <button class="setting-tab" type="button" data-tab="contact">联系我们</button>
+        <button class="setting-tab" type="button" data-tab="about">关于我们</button>
+        <button class="setting-tab" type="button" data-tab="news">新闻动态</button>
+        <button class="setting-tab" type="button" data-tab="announce">公告页</button>
+      </aside>
+
+      <div class="main">
+        <div id="loading" class="card loading">正在加载网站设置…</div>
+
+        <div id="settingsBox" hidden>
+          <section class="card panel is-active" data-panel="basic">
+            <div class="card-head">
+              <div>
+                <h2>基础设置</h2>
+                <p>网站 Logo、网站 Favicon、网站名称和企业名称。Logo 全站只设置一次，自动同步到官网、会员中心和登录/注册页。</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>网站 Logo（全站通用）</label>
+              <div class="media-row">
+                <div class="media-preview" data-preview-box="official_website_logo">
+                  <span class="media-empty">暂无 Logo</span>
+                </div>
+                <div class="media-actions">
+                  <button class="btn ghost" type="button" data-upload="official_website_logo">上传 Logo</button>
+                  <input type="file" accept="image/*" data-file="official_website_logo" hidden>
+                  <button class="btn ghost" type="button" data-clear="official_website_logo">清除</button>
+                  <span class="tip">建议透明 PNG，高度 40–80px</span>
+                </div>
+              </div>
+              <input type="hidden" data-key="official_website_logo">
+              <input type="text" data-url-key="official_website_logo" placeholder="图片地址，可上传或粘贴 URL">
+              <p class="hint">上传后会同步到官网顶部、移动端菜单、会员中心侧栏、登录/注册页和跳转页。</p>
+            </div>
+
+            <div class="field">
+              <label>网站 Favicon</label>
+              <div class="media-row">
+                <div class="media-preview is-qr" data-preview-box="site_favicon">
+                  <span class="media-empty">暂无 Favicon</span>
+                </div>
+                <div class="media-actions">
+                  <button class="btn ghost" type="button" data-upload="site_favicon">上传 Favicon</button>
+                  <input type="file" accept="image/*,.ico" data-file="site_favicon" hidden>
+                  <button class="btn ghost" type="button" data-clear="site_favicon">清除</button>
+                  <span class="tip">建议 32×32 或 64×64 PNG / ICO</span>
+                </div>
+              </div>
+              <input type="hidden" data-key="site_favicon">
+              <input type="text" data-url-key="site_favicon" placeholder="图片地址，可上传或粘贴 URL">
+              <p class="hint">显示在浏览器标签页；留空时使用主题默认图标。</p>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label>网站名称</label>
+                <input type="text" data-key="website_name" placeholder="例如：伏笔云">
+                <p class="hint">用于 Logo 缺失时的文字回退，以及部分系统页面。</p>
+              </div>
+              <div class="field">
+                <label>企业名称</label>
+                <input type="text" data-key="enterprise_name" placeholder="例如：伏笔云计算有限公司">
+                <p class="hint">显示在页脚「联系我们」和部分系统页面。</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card panel" data-panel="footer">
+            <div class="card-head">
+              <div>
+                <h2>页脚设置</h2>
+                <p>备案信息、公安网备、增值电信业务和版权信息，保存后官网页脚底部立即更新。</p>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label>ICP 备案号</label>
+                <input type="text" data-key="icp_info" placeholder="例如：粤ICP备00000000号">
+              </div>
+              <div class="field">
+                <label>ICP 备案链接</label>
+                <input type="text" data-key="icp_info_link" placeholder="https://beian.miit.gov.cn/">
+              </div>
+              <div class="field">
+                <label>公安网备号</label>
+                <input type="text" data-key="public_security_network_preparation" placeholder="例如：粤公网安备 00000000000000号">
+              </div>
+              <div class="field">
+                <label>公安网备链接</label>
+                <input type="text" data-key="public_security_network_preparation_link" placeholder="https://beian.miit.gov.cn/">
+              </div>
+              <div class="field">
+                <label>增值电信业务</label>
+                <input type="text" data-key="telecom_appreciation" placeholder="例如：增值电信业务经营许可证：粤B2-00000000">
+              </div>
+              <div class="field">
+                <label>版权信息</label>
+                <input type="text" data-key="copyright_info" placeholder="例如：Copyright © 2026 伏笔云 版权所有">
+              </div>
+            </div>
+            <p class="hint">页脚的联系电话、邮箱和企业名称来自「联系我们 / 基础设置」，不需要重复填写。</p>
+          </section>
+
+          <section class="card panel" data-panel="contact">
+            <div class="card-head">
+              <div>
+                <h2>联系我们设置</h2>
+                <p>联系电话、邮箱、地址和企业微信二维码。会同步到联系我们页面和页脚联系方式。</p>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label>联系电话</label>
+                <input type="text" data-key="enterprise_telephone" placeholder="例如：400-000-0000">
+              </div>
+              <div class="field">
+                <label>联系邮箱</label>
+                <input type="text" data-key="enterprise_mailbox" placeholder="例如：service@example.com">
+              </div>
+              <div class="field">
+                <label>公司地址</label>
+                <input type="text" data-key="contact_address" placeholder="例如：香港新界…">
+              </div>
+              <div class="field">
+                <label>页面标题</label>
+                <input type="text" data-key="contact_hero_title" placeholder="有问题，直接说。">
+                <p class="hint">支持 HTML，例如 &lt;br&gt; 换行、&lt;em&gt; 强调色。</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>页面说明</label>
+              <textarea data-key="contact_hero_desc" placeholder="售前咨询、技术支持、商务合作。7×24 都有人，不用和机器人绕圈。"></textarea>
+            </div>
+
+            <div class="field">
+              <label>企业微信二维码</label>
+              <div class="media-row">
+                <div class="media-preview is-qr" data-preview-box="enterprise_qrcode">
+                  <span class="media-empty">暂无二维码</span>
+                </div>
+                <div class="media-actions">
+                  <button class="btn ghost" type="button" data-upload="enterprise_qrcode">上传二维码</button>
+                  <input type="file" accept="image/*" data-file="enterprise_qrcode" hidden>
+                  <button class="btn ghost" type="button" data-clear="enterprise_qrcode">清除</button>
+                  <span class="tip">建议正方形 PNG/JPG</span>
+                </div>
+              </div>
+              <input type="hidden" data-key="enterprise_qrcode">
+              <input type="text" data-url-key="enterprise_qrcode" placeholder="图片地址，可上传或粘贴 URL">
+            </div>
+          </section>
+
+          <section class="card panel" data-panel="about">
+            <div class="card-head">
+              <div>
+                <h2>关于我们设置</h2>
+                <p>关于页面的封面标题、说明、「我们是谁」正文，以及资质与荣誉证书。支持 HTML 换行和强调。</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>封面标题</label>
+              <textarea data-key="about_hero_title" placeholder="关于 伏笔云."></textarea>
+            </div>
+            <div class="field">
+              <label>封面说明</label>
+              <textarea data-key="about_hero_desc" placeholder="一家把服务器、线路和值班室当回事的 IDC 服务商。"></textarea>
+            </div>
+            <div class="field">
+              <label>「我们是谁」第一段</label>
+              <textarea data-key="about_intro_1" style="min-height:100px"></textarea>
+            </div>
+            <div class="field">
+              <label>「我们是谁」第二段</label>
+              <textarea data-key="about_intro_2" style="min-height:100px"></textarea>
+            </div>
+            <div class="field">
+              <label>值班室引语</label>
+              <textarea data-key="about_pull" placeholder="稳定不是没有故障，而是故障发生时有人醒着。"></textarea>
+            </div>
+
+            <div class="honor-head">
+              <div>
+                <h3>资质与荣誉</h3>
+                <p>上传证书图片并填写名称，前台会显示在「关于我们 → 资质与荣誉」。可上下调整顺序。</p>
+              </div>
+              <button class="btn ghost" id="addHonor" type="button">+ 添加证书</button>
+            </div>
+            <div id="honorList" class="honor-list"><div class="honor-empty">正在加载…</div></div>
+          </section>
+
+          <section class="card panel" data-panel="news">
+            <div class="card-head">
+              <div>
+                <h2>新闻动态设置</h2>
+                <p>新闻列表页的封面标题和说明。新闻内容本身仍在「新闻与公告」里维护。</p>
+              </div>
+            </div>
+            <div class="field">
+              <label>页面标题</label>
+              <textarea data-key="news_hero_title" placeholder="云上观察."></textarea>
+            </div>
+            <div class="field">
+              <label>页面说明</label>
+              <textarea data-key="news_hero_desc" placeholder="线路、产品、机房与人的故事。"></textarea>
+            </div>
+          </section>
+
+          <section class="card panel" data-panel="announce">
+            <div class="card-head">
+              <div>
+                <h2>公告页设置</h2>
+                <p>公告列表页的封面标题和说明。公告内容仍在「新闻与公告 → 公告管理」里维护。</p>
+              </div>
+            </div>
+            <div class="field">
+              <label>页面标题</label>
+              <textarea data-key="announce_hero_title" placeholder="系统变更，写在这里。"></textarea>
+            </div>
+            <div class="field">
+              <label>页面说明</label>
+              <textarea data-key="announce_hero_desc" placeholder="线路维护、产品升级和活动公告。"></textarea>
+            </div>
+          </section>
+
+          <div class="actions">
+            <span class="tip">保存后前台刷新即可看到最新设置。</span>
+            <button class="btn primary" id="save" type="button">保存全部设置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var apiBase = '';
+      var toastTimer = null;
+      var honors = [];
+
+      function $(sel, root) { return (root || document).querySelector(sel); }
+      function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function toast(msg, type) {
+        var el = $('#toast');
+        el.textContent = msg;
+        el.className = 'toast show' + (type ? ' ' + type : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.className = 'toast'; }, 3200);
+      }
+
+      function adminToken() {
+        try {
+          var raw = localStorage.getItem('SOY_token');
+          if (!raw) return '';
+          var token = JSON.parse(raw);
+          return typeof token === 'string' ? token : '';
+        } catch (e) { return ''; }
+      }
+
+      function authHeaders(headers) {
+        headers = headers || {};
+        var token = adminToken();
+        if (token) headers.Authorization = 'Bearer ' + token;
+        return headers;
+      }
+
+      function api(path, options) {
+        options = options || {};
+        var headers = authHeaders(options.headers || {});
+        if (options.body && typeof options.body === 'string') headers['Content-Type'] = 'application/json';
+        return fetch(apiBase + path, {
+          method: options.method || 'GET',
+          credentials: 'include',
+          cache: 'no-store',
+          headers: headers,
+          body: options.body
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) { throw new Error('登录已失效，请返回控制台重新登录后再试'); }
+            if (Number(data.status) === 401 || Number(data.status) === 403) throw new Error('登录已失效，请返回控制台重新登录后再试');
+            if (Number(data.status) !== 200) throw new Error(data.msg || '请求失败');
+            return data;
+          });
+        });
+      }
+
+      function field(key) { return document.querySelector('[data-key="' + key + '"]'); }
+
+      function updatePreview(key) {
+        var box = document.querySelector('[data-preview-box="' + key + '"]');
+        var input = field(key);
+        if (!box || !input) return;
+        var url = (input.value || '').trim();
+        if (url) {
+          box.innerHTML = '<img src="' + url.replace(/"/g, '&quot;') + '" alt="">';
+        } else {
+          var emptyText = key === 'enterprise_qrcode' ? '暂无二维码' : (key === 'site_favicon' ? '暂无 Favicon' : '暂无 Logo');
+          box.innerHTML = '<span class="media-empty">' + emptyText + '</span>';
+        }
+      }
+
+      function syncUrlField(key) {
+        var hidden = field(key);
+        var urlInput = document.querySelector('[data-url-key="' + key + '"]');
+        if (!hidden || !urlInput) return;
+        var value = (hidden.value || '').trim();
+        urlInput.value = /^data:/i.test(value) ? '' : value;
+      }
+
+      function fill(settings) {
+        $all('[data-key]').forEach(function (el) {
+          var key = el.getAttribute('data-key');
+          el.value = settings[key] == null ? '' : String(settings[key]);
+        });
+        ['official_website_logo', 'site_favicon', 'enterprise_qrcode'].forEach(function (key) {
+          syncUrlField(key);
+          updatePreview(key);
+        });
+      }
+
+      function renderHonors() {
+        var box = $('#honorList');
+        if (!box) return;
+        if (!honors.length) {
+          box.innerHTML = '<div class="honor-empty">还没有资质证书，点击「+ 添加证书」上传第一张。</div>';
+          return;
+        }
+        box.innerHTML = honors.map(function (h, i) {
+          var thumb = h.img
+            ? '<img src="' + esc(h.img) + '" alt="">'
+            : '<span>未上传<br>证书图片</span>';
+          return '<div class="honor-item">' +
+            '<div class="honor-thumb">' + thumb + '</div>' +
+            '<div class="honor-body">' +
+              '<input type="text" data-honor-title="' + i + '" value="' + esc(h.title || '') + '" placeholder="证书名称，例如：ISO 27001 认证">' +
+              '<div class="honor-actions">' +
+                '<button class="btn ghost" type="button" data-honor-upload="' + i + '">上传证书</button>' +
+                '<input type="file" accept="image/*" data-honor-file="' + i + '" hidden>' +
+                '<label class="check"><input type="checkbox" data-honor-show="' + i + '"' + (Number(h.show) === 0 ? '' : ' checked') + '>显示</label>' +
+                '<button class="btn ghost" type="button" data-honor-up="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+                '<button class="btn ghost" type="button" data-honor-down="' + i + '"' + (i === honors.length - 1 ? ' disabled' : '') + '>↓</button>' +
+                '<button class="btn ghost" type="button" data-honor-del="' + i + '">删除</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function load() {
+        return Promise.all([
+          api('/fubi_console/site_settings'),
+          api('/fubi_console/honors')
+        ]).then(function (res) {
+          fill(res[0].data || {});
+          honors = (res[1].data && res[1].data.list) || [];
+          renderHonors();
+          $('#loading').hidden = true;
+          $('#settingsBox').hidden = false;
+        }).catch(function (err) {
+          $('#loading').textContent = err.message || '加载失败';
+          $('#loading').className = 'card loading';
+        });
+      }
+
+      function upload(key, file) {
+        if (!file) return;
+        if (!/^image\//.test(file.type)) { toast('请选择图片文件', 'error'); return; }
+        var fd = new FormData();
+        fd.append('file', file);
+        toast('正在上传…');
+        fetch(apiBase + '/upload', {
+          method: 'POST',
+          credentials: 'include',
+          headers: authHeaders(),
+          body: fd
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) { throw new Error('登录已失效，请返回控制台重新登录后再试'); }
+            if (Number(data.status) !== 200) throw new Error(data.msg || '上传失败');
+            var url = data.data && (data.data.image_url || data.data.url);
+            if (!url) throw new Error('上传成功但未返回图片地址');
+            var input = field(key);
+            if (input) input.value = url;
+            var urlInput = document.querySelector('[data-url-key="' + key + '"]');
+            if (urlInput) urlInput.value = url;
+            updatePreview(key);
+            toast('图片上传成功，点击保存生效', 'success');
+          });
+        }).catch(function (err) { toast(err.message || '上传失败', 'error'); });
+      }
+
+      function uploadHonor(index, file) {
+        if (!file) return;
+        if (!/^image\//.test(file.type)) { toast('请选择图片文件', 'error'); return; }
+        var fd = new FormData();
+        fd.append('file', file);
+        toast('正在上传证书…');
+        fetch(apiBase + '/upload', {
+          method: 'POST',
+          credentials: 'include',
+          headers: authHeaders(),
+          body: fd
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) { throw new Error('登录已失效，请返回控制台重新登录后再试'); }
+            if (Number(data.status) !== 200) throw new Error(data.msg || '上传失败');
+            var url = data.data && (data.data.image_url || data.data.url);
+            if (!url) throw new Error('上传成功但未返回图片地址');
+            if (!honors[index]) honors[index] = { title: '', img: '', show: 1 };
+            honors[index].img = url;
+            renderHonors();
+            toast('证书上传成功，点击保存生效', 'success');
+          });
+        }).catch(function (err) { toast(err.message || '上传失败', 'error'); });
+      }
+
+      function bind() {
+        ['addHonor', 'honorList', 'save'].forEach(function (id) {
+          if (!document.getElementById(id)) throw new Error('缺少元素 #' + id);
+        });
+        $all('.setting-tab').forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            var key = tab.getAttribute('data-tab');
+            $all('.setting-tab').forEach(function (t) { t.classList.toggle('is-active', t === tab); });
+            $all('.panel').forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-panel') === key); });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        $all('[data-upload]').forEach(function (btn) {
+          var key = btn.getAttribute('data-upload');
+          var fileInput = document.querySelector('[data-file="' + key + '"]');
+          if (!fileInput) return;
+          btn.addEventListener('click', function () { fileInput.click(); });
+          fileInput.addEventListener('change', function () {
+            upload(key, fileInput.files && fileInput.files[0]);
+            fileInput.value = '';
+          });
+        });
+
+        $all('[data-url-key]').forEach(function (input) {
+          input.addEventListener('input', function () {
+            var key = input.getAttribute('data-url-key');
+            var hidden = field(key);
+            if (hidden) hidden.value = input.value.trim();
+            updatePreview(key);
+          });
+        });
+
+        $all('[data-clear]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var key = btn.getAttribute('data-clear');
+            var hidden = field(key);
+            var urlInput = document.querySelector('[data-url-key="' + key + '"]');
+            if (hidden) hidden.value = '';
+            if (urlInput) urlInput.value = '';
+            updatePreview(key);
+          });
+        });
+
+        $('#addHonor').addEventListener('click', function () {
+          honors.push({ title: '', img: '', show: 1 });
+          renderHonors();
+        });
+
+        var honorList = $('#honorList');
+        honorList.addEventListener('click', function (e) {
+          var uploadBtn = e.target.closest ? e.target.closest('[data-honor-upload]') : null;
+          if (uploadBtn) {
+            var file = honorList.querySelector('[data-honor-file="' + uploadBtn.getAttribute('data-honor-upload') + '"]');
+            if (file) file.click();
+            return;
+          }
+          var up = e.target.closest ? e.target.closest('[data-honor-up]') : null;
+          if (up) {
+            var i = Number(up.getAttribute('data-honor-up'));
+            if (i > 0) { var item = honors[i]; honors[i] = honors[i - 1]; honors[i - 1] = item; renderHonors(); }
+            return;
+          }
+          var down = e.target.closest ? e.target.closest('[data-honor-down]') : null;
+          if (down) {
+            var j = Number(down.getAttribute('data-honor-down'));
+            if (j < honors.length - 1) { var it = honors[j]; honors[j] = honors[j + 1]; honors[j + 1] = it; renderHonors(); }
+            return;
+          }
+          var del = e.target.closest ? e.target.closest('[data-honor-del]') : null;
+          if (del) {
+            honors.splice(Number(del.getAttribute('data-honor-del')), 1);
+            renderHonors();
+          }
+        });
+
+        honorList.addEventListener('input', function (e) {
+          var input = e.target.closest ? e.target.closest('[data-honor-title]') : null;
+          if (!input) return;
+          var i = Number(input.getAttribute('data-honor-title'));
+          if (honors[i]) honors[i].title = input.value;
+        });
+
+        honorList.addEventListener('change', function (e) {
+          var file = e.target.closest ? e.target.closest('[data-honor-file]') : null;
+          if (file) {
+            uploadHonor(Number(file.getAttribute('data-honor-file')), file.files && file.files[0]);
+            file.value = '';
+            return;
+          }
+          var show = e.target.closest ? e.target.closest('[data-honor-show]') : null;
+          if (show) {
+            var i = Number(show.getAttribute('data-honor-show'));
+            if (honors[i]) honors[i].show = show.checked ? 1 : 0;
+          }
+        });
+
+        $('#save').addEventListener('click', function () {
+          var settings = {};
+          $all('[data-key]').forEach(function (el) {
+            settings[el.getAttribute('data-key')] = el.value;
+          });
+          for (var hi = 0; hi < honors.length; hi++) {
+            if ((honors[hi].title || '').trim() && !honors[hi].img) {
+              toast('「' + honors[hi].title + '」还没有上传证书图片', 'error');
+              return;
+            }
+          }
+          var btn = $('#save');
+          btn.disabled = true;
+          btn.textContent = '保存中…';
+          api('/fubi_console/site_settings', {
+            method: 'POST',
+            body: JSON.stringify({ settings: settings })
+          }).then(function () {
+            return api('/fubi_console/honors', {
+              method: 'POST',
+              body: JSON.stringify({ items: honors })
+            });
+          }).then(function () {
+            toast('网站设置和资质荣誉已保存', 'success');
+          }).catch(function (err) {
+            toast(err.message || '保存失败', 'error');
+          }).finally(function () {
+            btn.disabled = false;
+            btn.textContent = '保存全部设置';
+          });
+        });
+      }
+
+      fetch('bootstrap.php?format=json', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (cfg) {
+          if (!cfg.ok) throw new Error(cfg.msg || '系统未安装');
+          apiBase = cfg.apiBase;
+          bind();
+          return load();
+        })
+        .catch(function (err) {
+          $('#loading').textContent = err.message || '初始化失败';
+        });
+    })();
+  </script>
+</body>
+</html>

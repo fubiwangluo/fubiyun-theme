@@ -189,6 +189,7 @@ https://your-domain.com/fubiyun/
 - `public/fubiyun/api.php` 在服务端读取站点根目录 `config.php` 中的 `DIR_ADMIN`
 - 服务端把请求转发到 `/{DIR_ADMIN}/v1/...` 后再返回给浏览器
 - `public/fubiyun/bootstrap.php` 只返回 `apiBase: "/fubiyun/api.php?__path="`，不再输出 `admin` / `adminEntry`
+- 「高级设置」等需要跳转 ZJMF 后台的入口通过 `/fubiyun/admin.php?page=...` 服务端 302 跳转，前端不保存后台目录
 
 因此每次重新安装 ZJMF、随机生成不同的后台目录时，无需修改主题代码或配置，浏览器也看不到真实后台目录。
 

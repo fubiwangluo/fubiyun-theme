@@ -240,6 +240,7 @@ theme.jpg
 index.html                  控制台入口
 bootstrap.php               返回控制台 API 入口（/fubiyun/api.php?__path=），不暴露后台目录
 api.php                     API 代理：自动读取 config.php 的 DIR_ADMIN 并转发请求
+admin.php                   后台页面跳转辅助入口：服务端读取 DIR_ADMIN 后 302，不暴露后台目录
 favicon.svg                 控制台图标
 content.html                新闻 / 公告 / 首页公告管理
 carousel.html               首页设置：轮播图 + 六宫格

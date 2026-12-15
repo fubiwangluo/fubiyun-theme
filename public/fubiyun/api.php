@@ -1,15 +1,5 @@
 <?php
-/**
- * Fubiyun 管理控制台独立 API（直连数据库）。
- *
- * 说明：
- * - 浏览器不能也不应该直接连接 MySQL，因此由本文件通过 PDO 直连站点数据库；
- * - 不再转发 ZJMF 后台接口，也不需要知道 DIR_ADMIN / 后台入口路径；
- * - 登录使用 idcsmart_admin 表中的管理员账号密码，校验方式与 ZJMF 一致
- *   （"###" + md5(md5(AUTHCODE . password))），登录成功后签发带签名的令牌；
- * - 所有主题、内容、导航、产品分组、订单、工单等数据均直接读写数据库；
- * - 前端请求入口仍为 /fubiyun/api.php?__path=/...。
- */
+
 
 header('Cache-Control: no-store, no-cache, must-revalidate');
 header('Content-Type: application/json; charset=utf-8');

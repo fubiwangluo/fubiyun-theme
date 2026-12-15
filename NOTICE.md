@@ -44,6 +44,7 @@ copyright restrictions.
 - `public/web/fubiyun/theme.jpg`
 - `public/clientarea/template/pc/fubiyun/theme.jpg`
 - `public/cart/template/pc/fubiyun/theme.jpg`
+- `docs/screenshots/*.jpg`
 
 These images are screenshots/previews of the Fubiyun theme and are covered by the
 project's MIT license unless otherwise noted.

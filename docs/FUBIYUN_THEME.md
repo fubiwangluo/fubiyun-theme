@@ -791,53 +791,7 @@ Fubiyun（template）
 
 ### 7.7 Nginx 配置
 
-站点根目录：
-
-```nginx
-root /path/to/zjmf/public;
-```
-
-建议增加控制台不缓存规则：
-
-```nginx
-location = /product-menu {
-    return 302 /cart/goodsList.htm;
-}
-
-location = /fubiyun/index.html {
-    add_header Cache-Control "no-store, no-cache, must-revalidate";
-}
-
-location = /fubiyun/assets/index.js {
-    add_header Cache-Control "no-store, no-cache, must-revalidate";
-}
-
-location ^~ /fubiyun/assets/ {
-    add_header Cache-Control "no-store, no-cache, must-revalidate";
-}
-
-location ~* ^/fubiyun/.*\.html$ {
-    add_header Cache-Control "no-store, no-cache, must-revalidate";
-}
-
-location = /fubiyun/ {
-    add_header Cache-Control "no-store, no-cache, must-revalidate";
-}
-
-location / {
-    if (!-e $request_filename) {
-        rewrite ^(.*)$ /index.php?s=$1 last;
-        break;
-    }
-}
-```
-
-执行：
-
-```bash
-nginx -t
-nginx -s reload
-```
+站点根目录指向 ZJMF 的 `public`，使用宝塔默认 Nginx 配置即可，无需额外添加规则。
 
 ### 7.8 初始化控制台
 
@@ -946,7 +900,7 @@ nginx -s reload
 - 清后台缓存
 - 关闭整个控制台标签页重新打开
 - 浏览器强制刷新 `Ctrl+F5`
-- 确认 Nginx 已配置 `/fubiyun/` 不缓存
+- 控制台静态资源已带版本参数，如仍异常可清理浏览器缓存后重新打开
 
 ### 8.9 备份
 

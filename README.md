@@ -8,6 +8,36 @@ Fubiyun 是一套面向 **智简魔方（ZJMF 10.7.x）** 的官网主题 + 会�
 
 ![Fubiyun 官网主题预览](public/web/fubiyun/theme.jpg)
 
+## 页面截图
+
+### 官网页面
+
+| 首页 | 新闻动态 | 新闻详情 |
+|---|---|---|
+| ![首页](docs/screenshots/home.jpg) | ![新闻动态](docs/screenshots/news.jpg) | ![新闻详情](docs/screenshots/news-detail.jpg) |
+| **公告列表** | **公告详情** | **关于我们** |
+| ![公告列表](docs/screenshots/announcement.jpg) | ![公告详情](docs/screenshots/announcement-detail.jpg) | ![关于我们](docs/screenshots/about.jpg) |
+| **联系我们** | **文档中心** | **解决方案** |
+| ![联系我们](docs/screenshots/contact.jpg) | ![文档中心](docs/screenshots/document.jpg) | ![解决方案](docs/screenshots/solution.jpg) |
+| **移动端首页** |  |  |
+| ![移动端首页](docs/screenshots/mobile-home.jpg) |  |  |
+
+### 会员中心与产品中心
+
+| 会员登录 | 会员注册 | 忘记密码 |
+|---|---|---|
+| ![会员登录](docs/screenshots/login.jpg) | ![会员注册](docs/screenshots/register.jpg) | ![忘记密码](docs/screenshots/forget.jpg) |
+| **会员中心** | **产品中心** |  |
+| ![会员中心](docs/screenshots/member-center.jpg) | ![产品中心](docs/screenshots/cart.jpg) |  |
+
+### 独立管理控制台
+
+| 控制台登录 | 控制中心 | 网站设置 |
+|---|---|---|
+| ![控制台登录](docs/screenshots/console-login.jpg) | ![控制中心](docs/screenshots/console-dashboard.jpg) | ![网站设置](docs/screenshots/console-settings.jpg) |
+| **首页设置** | **新闻与公告** | **首页公告弹窗** |
+| ![首页设置](docs/screenshots/console-home.jpg) | ![新闻与公告](docs/screenshots/console-news.jpg) | ![首页公告弹窗](docs/screenshots/console-notice.jpg) |
+
 ## 功能特性
 
 ### 官网主题 `public/web/fubiyun`
@@ -78,7 +108,7 @@ fubiyun-theme/
 ├── NOTICE.md
 ├── docs/
 │   ├── FUBIYUN_THEME.md          完整技术说明
-│   └── nginx.conf.example        Nginx 参考配置
+│   └── screenshots/              页面与功能截图
 ├── sql/
 │   └── fubi_console.sql          fubi_* 表结构与默认数据
 └── public/                       对应 ZJMF 站点 public/ 目录
@@ -168,13 +198,7 @@ WHERE setting IN ('web_theme','home_theme','clientarea_theme','cart_theme');
 
 ### 5. Nginx 配置
 
-站点根目录指向 ZJMF 的 `public`：
-
-```nginx
-root /path/to/zjmf/public;
-```
-
-并加入独立控制台不缓存规则，参考 `docs/nginx.conf.example`。
+站点根目录指向 ZJMF 的 `public`，使用宝塔默认 Nginx 配置即可，无需额外添加规则。
 
 ### 6. 初始化控制台
 
@@ -287,7 +311,7 @@ POST /upload                   图片上传到 public/upload/common/default/
 ## 文档
 
 - 完整技术说明：[docs/FUBIYUN_THEME.md](docs/FUBIYUN_THEME.md)
-- Nginx 参考配置：[docs/nginx.conf.example](docs/nginx.conf.example)
+- 页面截图目录：[docs/screenshots/](docs/screenshots/)
 
 ## 第三方组件
 

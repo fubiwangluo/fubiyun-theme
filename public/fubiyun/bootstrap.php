@@ -3,8 +3,8 @@
  * Fubiyun 管理控制台 bootstrap。
  *
  * 只返回控制台自身的 API 入口，不暴露 ZJMF 实际后台目录。
- * 前端请求 /fubiyun/api.php?__path=...，由 api.php 在服务端读取
- * 站点根目录 config.php 中的 DIR_ADMIN 并转发。
+ * 控制台通过 api.php 直接连接站点数据库并校验管理员账号密码，
+ * 不依赖 ZJMF 后台接口，也不需要读取 DIR_ADMIN。
  *
  * - JS:   /fubiyun/bootstrap.php
  * - JSON: /fubiyun/bootstrap.php?format=json

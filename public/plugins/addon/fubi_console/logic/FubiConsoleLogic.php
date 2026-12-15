@@ -417,6 +417,10 @@ class FubiConsoleLogic
                 $out[$key] = (string) $row['value'];
             }
         }
+        $cartFooter = Db::table('idcsmart_configuration')->where('setting', 'cart_footer_content')->find();
+        if ($cartFooter) {
+            $out['cart_footer_content'] = (string) $cartFooter['value'];
+        }
         return $out;
     }
 

@@ -239,8 +239,7 @@ theme.jpg
 ```text
 index.html                  控制台入口
 bootstrap.php               返回控制台 API 入口（/fubiyun/api.php?__path=），不暴露后台目录
-api.php                     API 代理：自动读取 config.php 的 DIR_ADMIN 并转发请求
-admin.php                   后台页面跳转辅助入口：服务端读取 DIR_ADMIN 后 302，不暴露后台目录
+api.php                     独立控制台 API：直连站点数据库、校验管理员账号密码，不转发 ZJMF 后台接口
 favicon.svg                 控制台图标
 content.html                新闻 / 公告 / 首页公告管理
 carousel.html               首页设置：轮播图 + 六宫格
@@ -563,37 +562,66 @@ GET /console/v1/fubi_console/site_settings
 GET /console/v1/fubi_console/honors
 ```
 
-### 5.2 后台接口
+### 5.2 独立控制台接口（直连数据库）
 
-前缀：
+浏览器端统一请求：
 
 ```text
-/{DIR_ADMIN}/v1
+/fubiyun/api.php?__path=/...
 ```
 
-主要接口：
+`public/fubiyun/api.php` 直接读取站点根目录 `config.php` 的数据库常量（`DATABASE_HOSTNAME`、`DATABASE_PORT`、`DATABASE_NAME`、`DATABASE_USERNAME`、`DATABASE_PASSWORD`），用 PDO 直接读写 MySQL，不调用 ZJMF 后台接口，也不读取 `DIR_ADMIN`。
+
+登录：
 
 ```text
-GET  /fubi_console/carousel
-PUT  /fubi_console/carousel
-GET  /fubi_console/grid
-PUT  /fubi_console/grid
-PUT  /fubi_console/seo
-GET  /fubi_console/notice
-POST /fubi_console/notice
-GET  /fubi_console/site_settings
-POST /fubi_console/site_settings
-GET  /fubi_console/honors
-POST /fubi_console/honors
-GET  /fubi_console/content/:kind
+POST /login       校验 idcsmart_admin 账号密码（### + md5(md5(AUTHCODE . password))），返回签名令牌
+GET  /login_info  当前管理员信息
+```
+
+主题与内容接口：
+
+```text
+GET  /fubi_console/config
+GET/PUT   /fubi_console/carousel
+GET/PUT   /fubi_console/grid
+PUT       /fubi_console/seo
+GET/POST  /fubi_console/notice
+GET/POST  /fubi_console/site_settings
+GET/POST  /fubi_console/honors
+GET/POST/DELETE /fubi_console/content/:kind
 GET  /fubi_console/content/:kind/detail
-POST /fubi_console/content/:kind
-DELETE /fubi_console/content/:kind
-POST /fubi_console/content/:kind/type
-DELETE /fubi_console/content/:kind/type
+POST/DELETE /fubi_console/content/:kind/type
+GET/PUT  /configuration/theme
 ```
 
-后台接口使用管理员 JWT。浏览器端统一请求 `/fubiyun/api.php?__path=...`，由服务端 `api.php` 读取站点根目录 `config.php` 中的 `DIR_ADMIN` 并转发到真实后台接口；`bootstrap.php` 不再输出后台目录。每次安装后台目录随机变化时无需改代码，也不会暴露后台路径。
+导航、产品、订单、工单等（全部直接读写数据库）：
+
+```text
+GET/POST /web_nav            PUT/DELETE /web_nav/:id
+PUT      /first_web_nav/order
+PUT      /second_web_nav/order
+GET/POST/PUT/DELETE /product/group...
+GET      /product/group/first
+GET      /product/group/second
+PUT      /product/group/first/order/:id
+PUT      /product/group/order/:id
+GET/POST/PUT/DELETE /announcement...
+GET      /announcement/type
+GET/POST/PUT/DELETE /product...
+GET/POST/PUT/DELETE /supplier...
+GET      /order              GET /order/:id
+PUT      /order/:id/notes    PUT /order/:id/status/paid
+GET      /ticket             GET /ticket/:id
+GET      /ticket/type        GET /ticket/status
+PUT      /ticket/:id/receive PUT /ticket/:id/resolved
+POST     /ticket/:id/reply
+POST     /upload
+```
+
+除 `/login` 与 `/fubi_console/config` 外均需 `Authorization: Bearer <token>`。`bootstrap.php` 只返回 `apiBase: "/fubiyun/api.php?__path="`，不返回任何后台目录信息；浏览器也看不到真实后台路径。
+
+说明：受限于「直连数据库」模式，独立控制台不再主动请求外部上游供应商接口（上游供应商实时商品拉取/同步返回空或提示），模块级高级设置仍需登录 ZJMF 后台。
 
 ---
 
@@ -757,7 +785,7 @@ Fubiyun（template）
 
 说明：
 
-- `FubiConsole` 是独立控制台的后端接口插件，因此会显示在后台「应用列表」里
+- `FubiConsole` 提供 `fubi_*` 数据表与前台公开接口（`/console/v1/fubi_console/*`），因此会显示在后台「应用列表」里；独立控制台本身直连数据库，不依赖插件后台接口
 - `Fubiyun` 是官网主题插件（template）
 - 独立控制台前端 `/fubiyun/` 本身是静态 SPA，不在插件列表中
 

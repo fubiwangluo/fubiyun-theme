@@ -20,6 +20,9 @@ function getCommon(params) {
           data.member_logo = unifiedLogo;
           data.auth_logo = unifiedLogo;
         }
+        if (site.cart_footer_content) {
+          data.cart_footer_content = site.cart_footer_content;
+        }
       }
       if (site.site_favicon) {
         var links = document.querySelectorAll('link[rel="icon"],link[rel="shortcut icon"]');

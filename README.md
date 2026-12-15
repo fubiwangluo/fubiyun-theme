@@ -183,17 +183,18 @@ root /path/to/zjmf/public;
 https://your-domain.com/fubiyun/
 ```
 
-控制台不会暴露 ZJMF 的真实后台路径：
+控制台不依赖 ZJMF 后台接口，也不暴露真实后台路径：
 
-- 前端只请求 `/fubiyun/api.php?__path=...`
-- `public/fubiyun/api.php` 在服务端读取站点根目录 `config.php` 中的 `DIR_ADMIN`
-- 服务端把请求转发到 `/{DIR_ADMIN}/v1/...` 后再返回给浏览器
-- `public/fubiyun/bootstrap.php` 只返回 `apiBase: "/fubiyun/api.php?__path="`，不再输出 `admin` / `adminEntry`
-- 「高级设置」等需要跳转 ZJMF 后台的入口通过 `/fubiyun/admin.php?page=...` 服务端 302 跳转，前端不保存后台目录
+- 浏览器只请求 `/fubiyun/api.php?__path=...`
+- `public/fubiyun/api.php` 直接读取站点根目录 `config.php` 中的数据库配置（`DATABASE_*`），通过 PDO 连接 MySQL
+- 登录直接校验 `idcsmart_admin` 表中的管理员账号密码（使用与 ZJMF 相同的 `AUTHCODE` 哈希规则），签发带签名的令牌
+- 主题、内容、导航、产品分组、订单、工单等数据统一由 `api.php` 直接读写数据库，不再转发 `/{DIR_ADMIN}/v1/...`
+- `public/fubiyun/bootstrap.php` 只返回 `apiBase: "/fubiyun/api.php?__path="`
+- 不需要知道或配置 `DIR_ADMIN`，每次重新安装 ZJMF、随机生成不同后台目录时无需修改任何主题配置，浏览器也看不到真实后台目录
 
-因此每次重新安装 ZJMF、随机生成不同的后台目录时，无需修改主题代码或配置，浏览器也看不到真实后台目录。
+> 说明：浏览器无法直接连接 MySQL，因此由同目录下的 `api.php` 作为极薄的 PHP + PDO 数据层（无框架、无后台转发）。要求 PHP 已安装 `pdo_mysql` 扩展，数据库账号有 `idcsmart_*` / `fubi_*` 表读写权限。
 
-使用 ZJMF 后台管理员账号登录，然后配置：
+使用 ZJMF 后台管理员账号（`idcsmart_admin.name` 或邮箱）和密码登录，然后配置：
 
 1. **前台内容 → 导航管理**
    - 首页 `/index.html`
@@ -243,20 +244,44 @@ GET /console/v1/fubi_console/site_settings
 GET /console/v1/fubi_console/honors
 ```
 
-### 后台接口
+### 控制台接口（直连数据库）
+
+浏览器统一请求：
 
 ```text
-GET/PUT   /{DIR_ADMIN}/v1/fubi_console/carousel
-GET/PUT   /{DIR_ADMIN}/v1/fubi_console/grid
-PUT       /{DIR_ADMIN}/v1/fubi_console/seo
-GET/POST  /{DIR_ADMIN}/v1/fubi_console/notice
-GET/POST  /{DIR_ADMIN}/v1/fubi_console/site_settings
-GET/POST  /{DIR_ADMIN}/v1/fubi_console/honors
-GET/POST/DELETE /{DIR_ADMIN}/v1/fubi_console/content/:kind
-POST/DELETE     /{DIR_ADMIN}/v1/fubi_console/content/:kind/type
+/fubiyun/api.php?__path=/...
 ```
 
-`{DIR_ADMIN}` 为 ZJMF 安装时生成的后台路径。浏览器端不直接访问它，而是统一通过 `/fubiyun/api.php?__path=...` 代理；`api.php` 自动从 `config.php` 读取 `DIR_ADMIN` 并转发，不要在代码里写死。
+`api.php` 直接连接 MySQL，不使用 ZJMF 后台接口、不需要 `DIR_ADMIN`。主要路由：
+
+```text
+POST /login                    管理员账号密码登录（校验 idcsmart_admin）
+GET  /login_info               当前登录管理员
+GET/PUT   /fubi_console/carousel
+GET/PUT   /fubi_console/grid
+GET/PUT   /fubi_console/seo
+GET/POST  /fubi_console/notice
+GET/POST  /fubi_console/site_settings
+GET/POST  /fubi_console/honors
+GET/POST/DELETE /fubi_console/content/:kind
+GET  /fubi_console/content/:kind/detail
+POST/DELETE /fubi_console/content/:kind/type
+GET/PUT  /configuration/theme  购物车顶部/底部提示等主题配置
+GET/POST /web_nav              导航管理
+PUT      /web_nav/:id
+DELETE   /web_nav/:id
+PUT      /first_web_nav/order
+PUT      /second_web_nav/order
+GET/POST/PUT/DELETE /product/group...  产品分组
+GET/POST/PUT/DELETE /announcement...   公告管理
+GET/PUT  /order...             订单查询、备注、标记已支付
+GET/PUT/POST /ticket...        工单查询、接单、解决、回复
+GET/POST/PUT/DELETE /product... 商品基础信息
+GET/POST/PUT/DELETE /supplier... 供应商本地信息
+POST /upload                   图片上传到 public/upload/common/default/
+```
+
+`/fubi_console/config` 为公开只读 SEO 配置接口；其余接口均需登录令牌。插件仍保留 `/console/v1/fubi_console/*` 公开接口供官网、会员中心与购物车模板读取前台展示数据。
 
 ## 文档
 

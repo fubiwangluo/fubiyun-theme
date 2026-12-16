@@ -2065,6 +2065,11 @@ function fb_supplier_save($params, $id = 0)
         if (!isset($data['auto_update_rate'])) {
             $data['auto_update_rate'] = 1;
         }
+        foreach (['url', 'username', 'token', 'secret', 'contact', 'notes'] as $field) {
+            if (!isset($data[$field])) {
+                $data[$field] = '';
+            }
+        }
         $data['rate_update_time'] = time();
         $data['create_time'] = time();
         $data['update_time'] = time();
@@ -2150,6 +2155,7 @@ function fb_upstream_product_save($params)
         fb_json(400, '商品必须挂在二级分组下');
     }
     $now = time();
+    $maxOrder = fb_one('SELECT COALESCE(MAX(`order`),0) AS m FROM `idcsmart_product`');
     $productId = fb_insert('idcsmart_product', [
         'name' => $name,
         'product_group_id' => $groupId,
@@ -2161,7 +2167,10 @@ function fb_upstream_product_save($params)
         'auto_setup' => fb_int(fb_param($params, 'auto_setup', 1)) ? 1 : 0,
         'type' => 'server',
         'rel_id' => 0,
+        'order' => (int) ($maxOrder['m'] ?? 0) + 1,
         'product_id' => 0,
+        'email_notice_setting' => '[]',
+        'sms_notice_setting' => '[]',
         'create_time' => $now,
         'update_time' => $now,
     ]);
@@ -2176,6 +2185,7 @@ function fb_upstream_product_save($params)
         'upgrade_profit_percent' => fb_str(fb_param($params, 'upgrade_profit_percent', '0')),
         'upgrade_profit_type' => fb_int(fb_param($params, 'upgrade_profit_type', 0)),
         'certification' => fb_int(fb_param($params, 'certification', 0)) ? 1 : 0,
+        'res_module' => '',
         'mode' => 'only_api',
         'price_basis' => 'agent',
         'create_time' => $now,
@@ -2579,5 +2589,29 @@ try {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    fb_json(500, '服务处理失败');
+    try {
+        $logDir = $FB_ROOT . '/runtime/log';
+        if (!is_dir($logDir)) {
+            @mkdir($logDir, 0755, true);
+        }
+        $logFile = $logDir . '/fubiyun_console_error.log';
+        $line = json_encode([
+            'time' => date('Y-m-d H:i:s'),
+            'method' => isset($FB_METHOD) ? $FB_METHOD : '',
+            'path' => isset($FB_PATH) ? $FB_PATH : '',
+            'admin_id' => isset($FB_ADMIN['id']) ? (int) $FB_ADMIN['id'] : 0,
+            'message' => $e->getMessage(),
+            'file' => $e->getFile() . ':' . $e->getLine(),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        @file_put_contents($logFile, $line . "\n", FILE_APPEND | LOCK_EX);
+    } catch (\Throwable $logError) {
+    }
+    $errorMsg = '服务处理失败';
+    if (!empty($FB_ADMIN)) {
+        $detail = trim((string) $e->getMessage());
+        if ($detail !== '') {
+            $errorMsg .= '：' . mb_substr($detail, 0, 180, 'UTF-8');
+        }
+    }
+    fb_json(500, $errorMsg);
 }

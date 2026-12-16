@@ -27,7 +27,7 @@
   </div>
   <!-- =======页面独有======= -->
   <script src="/{$template_catalog}/template/{$themes}/components/payDialog/payDialog.js"></script>
-  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/product.js"></script>
+  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/product.js?v=20261216"></script>
   <script src="/{$template_catalog_cart}/template/{$themes_cart}/js/goods.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/pagination/pagination.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/discountCode/discountCode.js"></script>

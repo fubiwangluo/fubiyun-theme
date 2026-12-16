@@ -22,6 +22,10 @@ Route::group('console/v1', function () {
         ->append(['_plugin' => 'fubi_console', '_controller' => 'index', '_action' => 'get_site_settings']);
     Route::get('fubi_console/honors', "\\addon\\fubi_console\\controller\\clientarea\\IndexController@getHonors")
         ->append(['_plugin' => 'fubi_console', '_controller' => 'index', '_action' => 'get_honors']);
+    Route::get('fubi_console/product_groups/first', "\\addon\\fubi_console\\controller\\clientarea\\IndexController@getProductGroupsFirst")
+        ->append(['_plugin' => 'fubi_console', '_controller' => 'index', '_action' => 'get_product_groups_first']);
+    Route::get('fubi_console/product_groups/second', "\\addon\\fubi_console\\controller\\clientarea\\IndexController@getProductGroupsSecond")
+        ->append(['_plugin' => 'fubi_console', '_controller' => 'index', '_action' => 'get_product_groups_second']);
 })
     ->allowCrossDomain($cors)
     ->middleware(\app\http\middleware\Check::class)

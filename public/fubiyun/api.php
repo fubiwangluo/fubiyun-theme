@@ -122,6 +122,28 @@ function fb_exec($sql, $params = [])
 
 function fb_insert($table, $data)
 {
+    static $columnCache = [];
+    if (!isset($columnCache[$table])) {
+        $columnCache[$table] = fb_all('SHOW COLUMNS FROM `' . str_replace('`', '', $table) . '`');
+    }
+    foreach ($columnCache[$table] as $col) {
+        $name = (string) $col['Field'];
+        if (array_key_exists($name, $data)) {
+            continue;
+        }
+        if (stripos((string) $col['Extra'], 'auto_increment') !== false) {
+            continue;
+        }
+        $hasDefault = $col['Default'] !== null && $col['Default'] !== '';
+        if ($col['Null'] === 'NO' && !$hasDefault) {
+            $type = strtolower((string) $col['Type']);
+            if (preg_match('/^(tinyint|smallint|mediumint|int|bigint|decimal|float|double)/', $type)) {
+                $data[$name] = 0;
+            } else {
+                $data[$name] = '';
+            }
+        }
+    }
     $cols = array_keys($data);
     $sql = 'INSERT INTO `' . $table . '` (`' . implode('`,`', $cols) . '`) VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')';
     $stmt = fb_db()->prepare($sql);
@@ -235,6 +257,31 @@ function fb_clear_config_cache()
     if (is_file($file)) {
         @unlink($file);
     }
+}
+
+function fb_aes_encode($data)
+{
+    if (!function_exists('openssl_encrypt')) {
+        return (string) $data;
+    }
+    $key = md5('idcsmart');
+    $iv = substr($key, 0, 8);
+    $result = openssl_encrypt((string) $data, 'DES-CBC', $key, OPENSSL_RAW_DATA, $iv);
+    return $result === false ? '' : base64_encode($result);
+}
+
+function fb_aes_decode($data)
+{
+    if (!function_exists('openssl_decrypt')) {
+        return (string) $data;
+    }
+    $raw = base64_decode((string) $data, true);
+    if ($raw === false) {
+        return false;
+    }
+    $key = md5('idcsmart');
+    $iv = substr($key, 0, 8);
+    return openssl_decrypt($raw, 'DES-CBC', $key, OPENSSL_RAW_DATA, $iv);
 }
 
 function fb_config_upsert($key, $value, $now = null)
@@ -2009,12 +2056,26 @@ function fb_product_batch_delete($params)
 function fb_supplier_list()
 {
     $rows = fb_all(
-        'SELECT s.`id`,s.`type`,s.`name`,s.`url`,s.`currency_code`,s.`rate`,s.`auto_update_rate`,s.`rate_update_time`,s.`last_sync_time`,s.`credit`,
+        'SELECT s.`id`,s.`type`,s.`name`,s.`url`,s.`currency_code`,s.`rate`,s.`auto_update_rate`,s.`rate_update_time`,s.`last_sync_time`,s.`credit`,s.`token`,s.`secret`,
                 (SELECT COUNT(*) FROM `idcsmart_upstream_product` u WHERE u.`supplier_id`=s.`id`) AS `product_num`,
                 (SELECT COUNT(*) FROM `idcsmart_host` h LEFT JOIN `idcsmart_product` p ON p.`id`=h.`product_id` LEFT JOIN `idcsmart_upstream_product` u2 ON u2.`product_id`=p.`id` WHERE u2.`supplier_id`=s.`id` AND h.`is_delete`=0) AS `host_num`
          FROM `idcsmart_supplier` s ORDER BY s.`id` DESC'
     );
     foreach ($rows as &$r) {
+        /* 兼容早期控制台写入的明文凭证：检测到后自动加密回写 */
+        $fix = [];
+        foreach (['token', 'secret'] as $field) {
+            $raw = (string) ($r[$field] ?? '');
+            if ($raw !== '' && fb_aes_decode($raw) === false) {
+                $plain = $field === 'secret' ? str_replace("\r\n", "\n", $raw) : $raw;
+                $fix[$field] = fb_aes_encode($plain);
+            }
+        }
+        if ($fix) {
+            $fix['update_time'] = time();
+            fb_update('idcsmart_supplier', $fix, '`id`=?', [(int) $r['id']]);
+        }
+        unset($r['token'], $r['secret']);
         $r['id'] = (int) $r['id'];
         $r['auto_update_rate'] = (int) $r['auto_update_rate'];
         $r['rate_update_time'] = (int) $r['rate_update_time'];
@@ -2032,6 +2093,27 @@ function fb_supplier_detail($id)
     $row = fb_one('SELECT * FROM `idcsmart_supplier` WHERE `id`=? LIMIT 1', [$id]);
     if (!$row) {
         fb_json(404, '供应商不存在');
+    }
+    $fix = [];
+    foreach (['token', 'secret'] as $field) {
+        $raw = (string) ($row[$field] ?? '');
+        if ($raw === '') {
+            $row[$field] = '';
+            continue;
+        }
+        $decoded = fb_aes_decode($raw);
+        if ($decoded === false) {
+            /* 兼容早期控制台写入的明文凭证：返回明文并回写为加密值 */
+            $row[$field] = $raw;
+            $plain = $field === 'secret' ? str_replace("\r\n", "\n", $raw) : $raw;
+            $fix[$field] = fb_aes_encode($plain);
+        } else {
+            $row[$field] = $decoded;
+        }
+    }
+    if ($fix) {
+        $fix['update_time'] = time();
+        fb_update('idcsmart_supplier', $fix, '`id`=?', [$id]);
     }
     $row['id'] = (int) $row['id'];
     $row['auto_update_rate'] = (int) $row['auto_update_rate'];
@@ -2065,11 +2147,18 @@ function fb_supplier_save($params, $id = 0)
         if (!isset($data['auto_update_rate'])) {
             $data['auto_update_rate'] = 1;
         }
+        $data['auto_update_rate'] = fb_int($data['auto_update_rate']) ? 1 : 0;
         foreach (['url', 'username', 'token', 'secret', 'contact', 'notes'] as $field) {
             if (!isset($data[$field])) {
                 $data[$field] = '';
             }
         }
+        $tokenPlain = (string) $data['token'];
+        $secretPlain = str_replace("\r\n", "\n", (string) $data['secret']);
+        $data['token'] = fb_aes_encode($tokenPlain);
+        $data['secret'] = fb_aes_encode($secretPlain);
+        $data['credit'] = '';
+        $data['last_sync_time'] = 0;
         $data['rate_update_time'] = time();
         $data['create_time'] = time();
         $data['update_time'] = time();
@@ -2081,6 +2170,12 @@ function fb_supplier_save($params, $id = 0)
     }
     if (isset($data['name']) && trim($data['name']) === '') {
         fb_json(400, '请填写供应商名称');
+    }
+    if (array_key_exists('token', $data)) {
+        $data['token'] = fb_aes_encode((string) $data['token']);
+    }
+    if (array_key_exists('secret', $data)) {
+        $data['secret'] = fb_aes_encode(str_replace("\r\n", "\n", (string) $data['secret']));
     }
     $data['update_time'] = time();
     fb_update('idcsmart_supplier', $data, '`id`=?', [$id]);

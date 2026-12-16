@@ -671,6 +671,6 @@
   <script src="/{$template_catalog}/template/{$themes}/components/scrollText/scrollText.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/discountCode/discountCode.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/eventCode/eventCode.js"></script>
-  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/goodsList.js"></script>
+  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/goodsList.js?v=20261216"></script>
   <script src="/{$template_catalog_cart}/template/{$themes_cart}/js/goodsList.js"></script>
-  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/product.js"></script>
+  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/product.js?v=20261216"></script>

@@ -26,7 +26,7 @@ function apiProductDetail(params) {
 
 //获取商品二级分组
 function productGroupSecond(id) {
-  return Axios.get(`/product/group/second?id=${id}`, id);
+  return Axios.get(`/fubi_console/product_groups/second?id=${id}`, id);
 }
 
 // 商品列表

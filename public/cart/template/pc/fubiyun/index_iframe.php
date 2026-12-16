@@ -34,5 +34,5 @@
     <script src="/{$template_catalog}/template/{$themes}/components/eventCode/eventCode.js"></script>
 
     <!-- 购物车文件 -->
-    <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/product.js"></script>
+    <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/product.js?v=20261216"></script>
     <script src="/{$template_catalog_cart}/template/{$themes_cart}/js/goods.js"></script>

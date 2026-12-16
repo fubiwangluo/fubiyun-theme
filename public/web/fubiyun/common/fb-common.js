@@ -58,10 +58,10 @@
   /* 产品中心下拉：拉取魔方一/二级分组（一级=侧栏，二级=右侧卡片）
      注意：二级接口的参数名是 id（一级分组ID），不是 fpg_id */
   FB.loadProductGroups = function () {
-    return FB.http.get('/console/v1/product/group/first').then(function (r1) {
+    return FB.http.get('/console/v1/fubi_console/product_groups/first').then(function (r1) {
       var first = (r1.data.data && r1.data.data.list) || [];
       return Promise.all(first.map(function (f) {
-        return FB.http.get('/console/v1/product/group/second', { params: { id: f.id } }).then(function (r2) {
+        return FB.http.get('/console/v1/fubi_console/product_groups/second', { params: { id: f.id } }).then(function (r2) {
           var secs = (r2.data.data && r2.data.data.list) || [];
           return {
             id: f.id,

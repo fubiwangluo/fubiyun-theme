@@ -2314,6 +2314,385 @@ function fb_upstream_product_update($id, $params)
 }
 
 /* ------------------------------------------------------------------ */
+/* 主题在线升级                                                       */
+/* ------------------------------------------------------------------ */
+
+function fb_theme_version()
+{
+    global $FB_ROOT;
+    $file = $FB_ROOT . '/public/fubiyun/version.txt';
+    if (is_file($file)) {
+        $version = trim((string) @file_get_contents($file));
+        if ($version !== '') {
+            return ltrim($version, 'vV');
+        }
+    }
+    return '1.0.0';
+}
+
+function fb_update_dir()
+{
+    global $FB_ROOT;
+    $dir = $FB_ROOT . '/runtime/fubiyun_update';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    return $dir;
+}
+
+function fb_curl_request($url, $timeout = 30)
+{
+    if (!function_exists('curl_init')) {
+        return [false, 0, 'PHP 未启用 curl 扩展'];
+    }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 5,
+        CURLOPT_CONNECTTIMEOUT => 15,
+        CURLOPT_TIMEOUT => $timeout,
+        CURLOPT_USERAGENT => 'Fubiyun-Console-Updater/1.0',
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_HTTPHEADER => ['Accept: application/vnd.github+json'],
+    ]);
+    $body = curl_exec($ch);
+    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error = curl_error($ch);
+    curl_close($ch);
+    return [$body, $status, $error];
+}
+
+function fb_curl_download_range($url, $start, $end, $timeout = 30)
+{
+    if (!function_exists('curl_init')) {
+        return [false, 0, 'PHP 未启用 curl 扩展'];
+    }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 5,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT => $timeout,
+        CURLOPT_USERAGENT => 'Fubiyun-Console-Updater/1.0',
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_RANGE => $start . '-' . $end,
+    ]);
+    $body = curl_exec($ch);
+    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error = curl_error($ch);
+    curl_close($ch);
+    return [$body, $status, $error];
+}
+
+function fb_remote_file_size($url)
+{
+    if (!function_exists('curl_init')) {
+        return 0;
+    }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_NOBODY => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 5,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_USERAGENT => 'Fubiyun-Console-Updater/1.0',
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+    ]);
+    curl_exec($ch);
+    $size = (int) curl_getinfo($ch, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+    curl_close($ch);
+    return max(0, $size);
+}
+
+function fb_update_release_info($force = false)
+{
+    $dir = fb_update_dir();
+    $cacheFile = $dir . '/release.json';
+    if (!$force && is_file($cacheFile)) {
+        $cache = json_decode((string) @file_get_contents($cacheFile), true);
+        if (is_array($cache) && (time() - (int) ($cache['_time'] ?? 0)) < 600) {
+            $cache['current'] = fb_theme_version();
+            $cache['has_update'] = version_compare((string) ($cache['latest'] ?? '0'), (string) $cache['current'], '>');
+            return $cache;
+        }
+    }
+    $url = 'https://api.github.com/repos/fubiwangluo/fubiyun-theme/releases/latest';
+    list($body, $status, $error) = fb_curl_request($url, 20);
+    if ($status !== 200 || !is_string($body) || $body === '') {
+        return ['error' => '无法连接 GitHub 获取版本信息' . ($error !== '' ? '：' . $error : '')];
+    }
+    $data = json_decode($body, true);
+    if (!is_array($data) || empty($data['tag_name'])) {
+        return ['error' => 'GitHub 返回的版本数据异常'];
+    }
+    $latest = ltrim((string) $data['tag_name'], 'vV');
+    $asset = null;
+    foreach ((array) ($data['assets'] ?? []) as $a) {
+        if (!preg_match('/\.zip$/i', (string) ($a['name'] ?? ''))) {
+            continue;
+        }
+        $asset = $a;
+        if (stripos((string) $a['name'], 'fubiyun') !== false) {
+            break;
+        }
+    }
+    $info = [
+        '_time' => time(),
+        'current' => fb_theme_version(),
+        'latest' => $latest,
+        'tag' => (string) $data['tag_name'],
+        'name' => (string) ($data['name'] ?? $data['tag_name']),
+        'body' => (string) ($data['body'] ?? ''),
+        'published_at' => (string) ($data['published_at'] ?? ''),
+        'html_url' => (string) ($data['html_url'] ?? ''),
+        'download_url' => $asset ? (string) ($asset['browser_download_url'] ?? '') : '',
+        'asset_name' => $asset ? (string) ($asset['name'] ?? '') : '',
+        'asset_size' => $asset ? (int) ($asset['size'] ?? 0) : 0,
+    ];
+    $info['has_update'] = version_compare($latest, $info['current'], '>');
+    @file_put_contents($cacheFile, json_encode($info, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    return $info;
+}
+
+function fb_update_download($params)
+{
+    $dir = fb_update_dir();
+    $taskFile = $dir . '/task.json';
+    $zipFile = $dir . '/update.zip';
+    $restart = !empty($params['restart']) || !is_file($taskFile) || !is_file($zipFile);
+
+    if ($restart) {
+        $force = !empty($params['force']);
+        $info = fb_update_release_info(true);
+        if (!empty($info['error'])) {
+            fb_json(400, $info['error']);
+        }
+        if (empty($info['has_update']) && !$force) {
+            fb_json(400, '当前已是最新版本');
+        }
+        if (empty($info['download_url'])) {
+            fb_json(400, '发布页没有找到 zip 安装包');
+        }
+        if (!is_dir($dir) || !is_writable($dir)) {
+            fb_json(500, '升级目录不可写：runtime/fubiyun_update');
+        }
+        $total = (int) ($info['asset_size'] ?? 0);
+        if ($total <= 0) {
+            $total = fb_remote_file_size($info['download_url']);
+        }
+        if ($total <= 0) {
+            fb_json(400, '无法获取安装包大小');
+        }
+        @file_put_contents($zipFile, '');
+        @file_put_contents($taskFile, json_encode([
+            'version' => (string) $info['latest'],
+            'url' => (string) $info['download_url'],
+            'total' => $total,
+            'downloaded' => 0,
+            '_time' => time(),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    $task = json_decode((string) @file_get_contents($taskFile), true);
+    if (!is_array($task) || empty($task['url']) || empty($task['total'])) {
+        fb_json(400, '下载任务不存在，请重新开始更新');
+    }
+    $total = (int) $task['total'];
+    clearstatcache(true, $zipFile);
+    $offset = is_file($zipFile) ? (int) filesize($zipFile) : 0;
+    if ($offset > $total) {
+        $offset = 0;
+        @file_put_contents($zipFile, '');
+    }
+    $done = $offset >= $total;
+    if (!$done) {
+        $chunkSize = 262144;
+        $end = min($offset + $chunkSize - 1, $total - 1);
+        list($body, $status, $error) = fb_curl_download_range((string) $task['url'], $offset, $end, 40);
+        if (($status !== 206 && $status !== 200) || !is_string($body) || $body === '') {
+            fb_json(400, '下载安装包失败' . ($error !== '' ? '：' . $error : ''));
+        }
+        if ($status === 200 && $offset > 0) {
+            /* 服务端未按 Range 返回：重置文件，避免拼接错位 */
+            @file_put_contents($zipFile, $body);
+            $downloaded = strlen($body);
+        } else {
+            $fp = @fopen($zipFile, 'ab');
+            if (!$fp) {
+                fb_json(500, '写入安装包失败');
+            }
+            fwrite($fp, $body);
+            fclose($fp);
+            $downloaded = $offset + strlen($body);
+        }
+        if ($downloaded > $total) {
+            $downloaded = $total;
+        }
+        $task['downloaded'] = $downloaded;
+        @file_put_contents($taskFile, json_encode($task, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $done = $downloaded >= $total;
+        if ($done) {
+            if (!class_exists('ZipArchive')) {
+                @unlink($zipFile);
+                @unlink($taskFile);
+                fb_json(500, 'PHP 未启用 zip 扩展');
+            }
+            $zip = new ZipArchive();
+            if ($zip->open($zipFile) !== true) {
+                @unlink($zipFile);
+                @unlink($taskFile);
+                fb_json(400, '安装包不是有效的 zip 文件');
+            }
+            $zip->close();
+        }
+    }
+    $downloaded = min($total, (int) ($task['downloaded'] ?? $offset));
+    $progress = $done ? 35 : (10 + (int) floor(($downloaded / max(1, $total)) * 25));
+    fb_json(200, $done ? '安装包下载完成' : '正在下载安装包', [
+        'progress' => $progress,
+        'downloaded' => $downloaded,
+        'total' => $total,
+        'done' => $done,
+        'version' => (string) ($task['version'] ?? ''),
+    ]);
+}
+
+function fb_update_extract()
+{
+    $dir = fb_update_dir();
+    $zipFile = $dir . '/update.zip';
+    if (!is_file($zipFile)) {
+        fb_json(400, '请先下载安装包');
+    }
+    if (!class_exists('ZipArchive')) {
+        fb_json(500, 'PHP 未启用 zip 扩展');
+    }
+    $extractDir = $dir . '/extract';
+    fb_remove_dir($extractDir);
+    if (!@mkdir($extractDir, 0755, true) && !is_dir($extractDir)) {
+        fb_json(500, '创建解压目录失败');
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($zipFile) !== true) {
+        fb_json(400, '安装包无法打开');
+    }
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = (string) $zip->getNameIndex($i);
+        $norm = str_replace('\\', '/', $name);
+        if ($norm === '' || $norm[0] === '/' || preg_match('#(^|/)\.\.(/|$)#', $norm)) {
+            $zip->close();
+            fb_remove_dir($extractDir);
+            fb_json(400, '安装包包含不安全路径');
+        }
+    }
+    if (!$zip->extractTo($extractDir)) {
+        $zip->close();
+        fb_remove_dir($extractDir);
+        fb_json(500, '解压安装包失败');
+    }
+    $zip->close();
+    if (!is_dir($extractDir . '/public')) {
+        fb_remove_dir($extractDir);
+        fb_json(400, '安装包结构不正确，缺少 public 目录');
+    }
+    fb_json(200, '安装包解压完成', ['progress' => 68]);
+}
+
+function fb_remove_dir($dir)
+{
+    if (!is_dir($dir)) {
+        return;
+    }
+    $items = @scandir($dir);
+    if (!is_array($items)) {
+        return;
+    }
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+        $path = $dir . '/' . $item;
+        if (is_dir($path) && !is_link($path)) {
+            fb_remove_dir($path);
+        } else {
+            @unlink($path);
+        }
+    }
+    @rmdir($dir);
+}
+
+function fb_copy_theme_tree($src, $dst)
+{
+    if (!is_dir($dst) && !@mkdir($dst, 0755, true) && !is_dir($dst)) {
+        throw new \RuntimeException('无法创建目录：' . $dst);
+    }
+    $items = @scandir($src);
+    if (!is_array($items)) {
+        throw new \RuntimeException('无法读取目录：' . $src);
+    }
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+        $from = $src . '/' . $item;
+        $to = $dst . '/' . $item;
+        if (is_dir($from)) {
+            fb_copy_theme_tree($from, $to);
+        } else {
+            if (!@copy($from, $to)) {
+                throw new \RuntimeException('写入文件失败：' . $to);
+            }
+            @chmod($to, 0644);
+        }
+    }
+}
+
+function fb_update_apply()
+{
+    global $FB_ROOT;
+    $dir = fb_update_dir();
+    $extractDir = $dir . '/extract';
+    $srcPublic = $extractDir . '/public';
+    if (!is_dir($srcPublic)) {
+        fb_json(400, '请先下载并解压安装包');
+    }
+    $dstPublic = $FB_ROOT . '/public';
+    if (!is_dir($dstPublic) || !is_writable($dstPublic)) {
+        fb_json(500, '站点 public 目录不可写');
+    }
+    try {
+        fb_copy_theme_tree($srcPublic, $dstPublic);
+    } catch (\Throwable $e) {
+        fb_json(500, '写入主题文件失败：' . $e->getMessage());
+    }
+    /* 清理模板编译缓存，让新模板立即生效 */
+    foreach ((array) glob($FB_ROOT . '/runtime/temp/*.php') as $tmp) {
+        if (is_file($tmp)) {
+            @unlink($tmp);
+        }
+    }
+    fb_clear_config_cache();
+    if (function_exists('opcache_reset')) {
+        @opcache_reset();
+    }
+    @unlink($dir . '/update.zip');
+    @unlink($dir . '/task.json');
+    fb_remove_dir($extractDir);
+    @unlink($dir . '/release.json');
+    fb_json(200, '主题更新完成', [
+        'progress' => 100,
+        'version' => fb_theme_version(),
+    ]);
+}
+
+/* ------------------------------------------------------------------ */
 /* 路由分发                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -2371,14 +2750,31 @@ try {
         fb_json(200, 'success', [
             'name' => 'Fubiyun 管理控制台',
             'theme' => 'Fubiyun',
-            'version' => '1.0.0',
+            'version' => fb_theme_version(),
             'list' => [
-                ['id' => 4, 'title' => 'Fubiyun 主题 v1.0.0 正式发布', 'create_time' => strtotime('2026-12-15 10:00:00')],
+                ['id' => 5, 'title' => 'Fubiyun 主题 v1.1.0 正式发布', 'create_time' => strtotime('2026-12-16 10:00:00')],
+                ['id' => 4, 'title' => '新增主题在线升级与更新进度显示', 'create_time' => strtotime('2026-12-16 09:30:00')],
                 ['id' => 3, 'title' => '新增默认导航、轮播图、六宫格与分类数据自动初始化', 'create_time' => strtotime('2026-12-15 09:30:00')],
                 ['id' => 2, 'title' => '独立控制台升级为直连数据库登录', 'create_time' => strtotime('2026-12-15 09:00:00')],
                 ['id' => 1, 'title' => '新闻与公告默认内容、分类筛选功能上线', 'create_time' => strtotime('2026-12-15 08:30:00')],
             ],
         ]);
+    }
+    if ($FB_PATH === '/fubi_console/update/check' && $FB_METHOD === 'GET') {
+        $info = fb_update_release_info(!empty($FB_PARAMS['force']));
+        if (!empty($info['error'])) {
+            fb_json(400, $info['error'], ['current' => fb_theme_version()]);
+        }
+        fb_json(200, 'success', $info);
+    }
+    if ($FB_PATH === '/fubi_console/update/download' && $FB_METHOD === 'POST') {
+        fb_update_download($FB_PARAMS);
+    }
+    if ($FB_PATH === '/fubi_console/update/extract' && $FB_METHOD === 'POST') {
+        fb_update_extract();
+    }
+    if ($FB_PATH === '/fubi_console/update/apply' && $FB_METHOD === 'POST') {
+        fb_update_apply();
     }
     if ($FB_PATH === '/fubi_console/seo' && $FB_METHOD === 'PUT') {
         fb_save_seo($FB_PARAMS);

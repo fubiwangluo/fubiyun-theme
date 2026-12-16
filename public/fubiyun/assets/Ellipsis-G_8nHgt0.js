@@ -1,4 +1,4 @@
-import{E as e,P as t,g as n,k as r,ut as i,z as a}from"./vue.runtime.esm-bundler-DH8qM8sw.js?v=20261216v1";import{Z as o,bn as s,gr as c,hr as l,nn as u,pr as d}from"./router-Wt2KiKiJ.js?v=20261216v1";import{u as f}from"./index.js?v=20261216v1";var p=d(`ellipsis`,{overflow:`hidden`},[c(`line-clamp`,`
+import{E as e,P as t,g as n,k as r,ut as i,z as a}from"./vue.runtime.esm-bundler-DH8qM8sw.js?v=20261216v2";import{Z as o,bn as s,gr as c,hr as l,nn as u,pr as d}from"./router-Wt2KiKiJ.js?v=20261216v2";import{u as f}from"./index.js?v=20261216v2";var p=d(`ellipsis`,{overflow:`hidden`},[c(`line-clamp`,`
  white-space: nowrap;
  display: inline-block;
  vertical-align: bottom;

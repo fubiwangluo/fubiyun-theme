@@ -1,5 +1,38 @@
 /* 通用接口API */
 
+/*
+ * 兼容旧财务上游商品：部分模块会把 host/password 混进 configoption，
+ * 上游算价接口收到这些非配置项字段会明显变慢甚至超时（表现为“网络开小差”）。
+ * 统一在请求发出前从 configoption 中移除，保留 config_options.host/password。
+ */
+(function () {
+  if (typeof Axios === "undefined" || !Axios || !Axios.interceptors) return;
+  function cleanConfigOption(data) {
+    if (!data || typeof data !== "object") return data;
+    var holders = [data.config_options, data.configOptions];
+    for (var i = 0; i < holders.length; i++) {
+      var holder = holders[i];
+      if (!holder || typeof holder !== "object") continue;
+      var option = holder.configoption || holder.configOption;
+      if (option && typeof option === "object") {
+        if (Object.prototype.hasOwnProperty.call(option, "host")) delete option.host;
+        if (Object.prototype.hasOwnProperty.call(option, "password")) delete option.password;
+      }
+    }
+    return data;
+  }
+  Axios.interceptors.request.use(function (config) {
+    try {
+      if (config && config.data && typeof config.data === "object" && !(typeof FormData !== "undefined" && config.data instanceof FormData)) {
+        config.data = cleanConfigOption(config.data);
+      } else if (config && typeof config.data === "string" && config.data.charAt(0) === "{") {
+        config.data = JSON.stringify(cleanConfigOption(JSON.parse(config.data)));
+      }
+    } catch (e) {}
+    return config;
+  });
+})();
+
 // 获取国家列表
 function getCountry(params) {
   return Axios.get(`/country`, params);

@@ -311,7 +311,7 @@
     </el-container>
   </div>
   <!-- =======页面独有======= -->
-  <script src="/{$template_catalog}/template/{$themes}/api/common.js"></script>
+  <script src="/{$template_catalog}/template/{$themes}/api/common.js?v=20261216v2"></script>
   <script src="/{$template_catalog}/template/{$themes}/api/security_group.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/js/group_rules.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/pagination/pagination.js"></script>

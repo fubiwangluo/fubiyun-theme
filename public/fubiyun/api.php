@@ -2495,7 +2495,11 @@ function fb_upstream_agent_price_map($supplier, $items)
         if (!is_array($product) || !isset($product['price']) || !is_numeric($product['price'])) {
             continue;
         }
-        $out[(int) $id] = (string) $product['price'];
+        $agentPrice = (string) $product['price'];
+        $publicPrice = (isset($product['product_price']) && is_numeric($product['product_price']) && (float) $product['product_price'] > 0)
+            ? (string) $product['product_price']
+            : $agentPrice;
+        $out[(int) $id] = ['agent' => $agentPrice, 'public' => $publicPrice];
     }
     return $out;
 }
@@ -2665,7 +2669,8 @@ function fb_supplier_products($supplierId, $params)
         $item['local_price'] = $local ? (string) $local['price'] : '';
         $item['local_cycle'] = $local ? (string) $local['cycle'] : '';
         $item['local_hidden'] = $local ? (int) $local['hidden'] : 0;
-        $item['agent_price'] = isset($agentPrices[$item['id']]) ? (string) $agentPrices[$item['id']] : '';
+        $item['agent_price'] = isset($agentPrices[$item['id']]['agent']) ? (string) $agentPrices[$item['id']]['agent'] : '';
+        $item['public_price'] = isset($agentPrices[$item['id']]['public']) ? (string) $agentPrices[$item['id']]['public'] : $item['price'];
         $out[] = $item;
     }
     return ['list' => $out, 'count' => $total];
@@ -2742,7 +2747,8 @@ function fb_recommend_products($params)
         $item['local_price'] = $local ? (string) $local['price'] : '';
         $item['local_cycle'] = $local ? (string) $local['cycle'] : '';
         $item['local_hidden'] = $local ? (int) $local['hidden'] : 0;
-        $item['agent_price'] = isset($agentPriceMaps[$supplierId][$upstreamId]) ? (string) $agentPriceMaps[$supplierId][$upstreamId] : '';
+        $item['agent_price'] = isset($agentPriceMaps[$supplierId][$upstreamId]['agent']) ? (string) $agentPriceMaps[$supplierId][$upstreamId]['agent'] : '';
+        $item['public_price'] = isset($agentPriceMaps[$supplierId][$upstreamId]['public']) ? (string) $agentPriceMaps[$supplierId][$upstreamId]['public'] : (isset($item['price']) ? (string) $item['price'] : '');
         $item['gid'] = (int) ($item['gid'] ?? 0);
         $out[] = $item;
     }
@@ -2850,10 +2856,15 @@ function fb_upstream_create_product($params)
         return ['ok' => false, 'msg' => '无法获取上游商品模块信息，请检查供应商接口'];
     }
     $rate = is_numeric($supplier['rate'] ?? null) && (float) $supplier['rate'] > 0 ? (float) $supplier['rate'] : 1.0;
-    $upstreamPrice = round((float) ($detail['price'] ?? 0) * $rate, 2);
+    $agentPrice = (float) ($detail['price'] ?? 0);
+    $publicPrice = (isset($detail['product_price']) && is_numeric($detail['product_price']) && (float) $detail['product_price'] > 0)
+        ? (float) $detail['product_price']
+        : $agentPrice;
+    $upstreamPrice = round($agentPrice * $rate, 2);
+    $publicPriceLocal = round($publicPrice * $rate, 2);
     $profitType = fb_int(fb_param($params, 'profit_type', 0)) ? 1 : 0;
     $profitPercent = (float) fb_str(fb_param($params, 'profit_percent', '0'));
-    $localPrice = $profitType === 1 ? $upstreamPrice + $profitPercent : $upstreamPrice * (1 + $profitPercent / 100);
+    $localPrice = $profitType === 1 ? $publicPriceLocal + $profitPercent : $publicPriceLocal * (1 + $profitPercent / 100);
     $localPrice = max(0, round($localPrice, 2));
     $renewType = fb_int(fb_param($params, 'renew_profit_type', 0)) ? 1 : 0;
     $renewPercent = (float) fb_str(fb_param($params, 'renew_profit_percent', '0'));
@@ -2915,7 +2926,7 @@ function fb_upstream_create_product($params)
         'res_module' => $module,
         'sync' => 0,
         'mode' => 'only_api',
-        'price_basis' => 'agent',
+        'price_basis' => 'standard',
         'upstream_price' => fb_upstream_money($upstreamPrice),
         'need_manual_sync' => 0,
         'last_sync_time' => $now,
@@ -3162,8 +3173,11 @@ function fb_upstream_batch_markup($params)
         }
         $rate = is_numeric($supplier['rate'] ?? null) && (float) $supplier['rate'] > 0 ? (float) $supplier['rate'] : 1.0;
         $map = fb_upstream_agent_price_map($supplier, $items);
-        foreach ($map as $uid => $price) {
-            $priceMap[$sid . ':' . (int) $uid] = round((float) $price * $rate, 2);
+        foreach ($map as $uid => $pair) {
+            $priceMap[$sid . ':' . (int) $uid] = [
+                'agent' => round((float) ($pair['agent'] ?? 0) * $rate, 2),
+                'public' => round((float) ($pair['public'] ?? ($pair['agent'] ?? 0)) * $rate, 2),
+            ];
         }
     }
     foreach ($products as $id => $product) {
@@ -3171,13 +3185,15 @@ function fb_upstream_batch_markup($params)
         $sid = (int) $upstream['supplier_id'];
         $uid = (int) $upstream['upstream_product_id'];
         $priceKey = $sid . ':' . $uid;
-        $upstreamPrice = isset($priceMap[$priceKey]) ? $priceMap[$priceKey] : (isset($upstream['upstream_price']) ? (float) $upstream['upstream_price'] : 0.0);
+        $pair = $priceMap[$priceKey] ?? null;
+        $upstreamPrice = $pair ? (float) $pair['agent'] : (isset($upstream['upstream_price']) ? (float) $upstream['upstream_price'] : 0.0);
+        $publicPrice = $pair ? (float) $pair['public'] : 0.0;
         $upstreamUpdate = [];
         $productUpdate = [];
-        if (isset($priceMap[$priceKey])) {
+        if ($pair) {
             $upstreamUpdate['upstream_price'] = fb_upstream_money($upstreamPrice);
         }
-        $needRepair = $upstreamPrice <= 0 || empty($upstream['res_module']) || trim((string) ($product['cycle'] ?? '')) === '';
+        $needRepair = $upstreamPrice <= 0 || $publicPrice <= 0 || empty($upstream['res_module']) || trim((string) ($product['cycle'] ?? '')) === '';
         if ($needRepair) {
             $supplier = $supplierCache[$sid] ?? null;
             if ($supplier) {
@@ -3185,9 +3201,16 @@ function fb_upstream_batch_markup($params)
                 if (empty($detailResult['error'])) {
                     $detail = $detailResult['product'];
                     $rate = is_numeric($supplier['rate'] ?? null) && (float) $supplier['rate'] > 0 ? (float) $supplier['rate'] : 1.0;
+                    $detailAgent = (float) ($detail['price'] ?? 0);
+                    $detailPublic = (isset($detail['product_price']) && is_numeric($detail['product_price']) && (float) $detail['product_price'] > 0)
+                        ? (float) $detail['product_price']
+                        : $detailAgent;
                     if ($upstreamPrice <= 0) {
-                        $upstreamPrice = round((float) ($detail['price'] ?? 0) * $rate, 2);
+                        $upstreamPrice = round($detailAgent * $rate, 2);
                         $upstreamUpdate['upstream_price'] = fb_upstream_money($upstreamPrice);
+                    }
+                    if ($publicPrice <= 0) {
+                        $publicPrice = round($detailPublic * $rate, 2);
                     }
                     if (empty($upstream['res_module'])) {
                         $module = fb_upstream_fetch_module($supplier, $uid, $detail);
@@ -3214,11 +3237,13 @@ function fb_upstream_batch_markup($params)
                 }
             }
         }
-        $newPrice = $profitType === 1 ? $upstreamPrice + $profitValue : $upstreamPrice * (1 + $profitValue / 100);
+        $basePrice = $publicPrice > 0 ? $publicPrice : $upstreamPrice;
+        $newPrice = $profitType === 1 ? $basePrice + $profitValue : $basePrice * (1 + $profitValue / 100);
         $newPrice = max(0, round($newPrice, 2));
         $productUpdate['price'] = fb_upstream_money($newPrice);
         $productUpdate['update_time'] = time();
         fb_update('idcsmart_product', $productUpdate, '`id`=?', [$id]);
+        $upstreamUpdate['price_basis'] = 'standard';
         $upstreamUpdate['profit_type'] = $profitType;
         $upstreamUpdate['profit_percent'] = fb_str($profitValue);
         $upstreamUpdate['renew_profit_type'] = $profitType;
@@ -3333,26 +3358,13 @@ function fb_remote_file_size($url)
     return max(0, $size);
 }
 
-function fb_update_release_info($force = false)
+function fb_update_parse_release($data, $current = null)
 {
-    $dir = fb_update_dir();
-    $cacheFile = $dir . '/release.json';
-    if (!$force && is_file($cacheFile)) {
-        $cache = json_decode((string) @file_get_contents($cacheFile), true);
-        if (is_array($cache) && (time() - (int) ($cache['_time'] ?? 0)) < 600) {
-            $cache['current'] = fb_theme_version();
-            $cache['has_update'] = version_compare((string) ($cache['latest'] ?? '0'), (string) $cache['current'], '>');
-            return $cache;
-        }
-    }
-    $url = 'https://api.github.com/repos/fubiwangluo/fubiyun-theme/releases/latest';
-    list($body, $status, $error) = fb_curl_request($url, 20);
-    if ($status !== 200 || !is_string($body) || $body === '') {
-        return ['error' => '无法连接 GitHub 获取版本信息' . ($error !== '' ? '：' . $error : '')];
-    }
-    $data = json_decode($body, true);
     if (!is_array($data) || empty($data['tag_name'])) {
-        return ['error' => 'GitHub 返回的版本数据异常'];
+        return null;
+    }
+    if ($current === null) {
+        $current = fb_theme_version();
     }
     $latest = ltrim((string) $data['tag_name'], 'vV');
     $asset = null;
@@ -3367,7 +3379,7 @@ function fb_update_release_info($force = false)
     }
     $info = [
         '_time' => time(),
-        'current' => fb_theme_version(),
+        'current' => (string) $current,
         'latest' => $latest,
         'tag' => (string) $data['tag_name'],
         'name' => (string) ($data['name'] ?? $data['tag_name']),
@@ -3378,9 +3390,103 @@ function fb_update_release_info($force = false)
         'asset_name' => $asset ? (string) ($asset['name'] ?? '') : '',
         'asset_size' => $asset ? (int) ($asset['size'] ?? 0) : 0,
     ];
-    $info['has_update'] = version_compare($latest, $info['current'], '>');
+    $info['has_update'] = version_compare($latest, (string) $current, '>');
+    $info['is_current'] = version_compare($latest, (string) $current, '==');
+    return $info;
+}
+
+function fb_update_release_info($force = false)
+{
+    $dir = fb_update_dir();
+    $cacheFile = $dir . '/release.json';
+    $current = fb_theme_version();
+    if (!$force && is_file($cacheFile)) {
+        $cache = json_decode((string) @file_get_contents($cacheFile), true);
+        if (is_array($cache) && (time() - (int) ($cache['_time'] ?? 0)) < 600) {
+            $cache['current'] = $current;
+            $cache['has_update'] = version_compare((string) ($cache['latest'] ?? '0'), (string) $current, '>');
+            $cache['is_current'] = version_compare((string) ($cache['latest'] ?? '0'), (string) $current, '==');
+            return $cache;
+        }
+    }
+    $url = 'https://api.github.com/repos/fubiwangluo/fubiyun-theme/releases/latest';
+    list($body, $status, $error) = fb_curl_request($url, 20);
+    if ($status !== 200 || !is_string($body) || $body === '') {
+        return ['error' => '无法连接 GitHub 获取版本信息' . ($error !== '' ? '：' . $error : '')];
+    }
+    $data = json_decode($body, true);
+    $info = fb_update_parse_release($data, $current);
+    if (!$info) {
+        return ['error' => 'GitHub 返回的版本数据异常'];
+    }
     @file_put_contents($cacheFile, json_encode($info, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     return $info;
+}
+
+function fb_update_release_by_tag($tag)
+{
+    $tag = trim((string) $tag);
+    if ($tag === '') {
+        return ['error' => '版本参数为空'];
+    }
+    $url = 'https://api.github.com/repos/fubiwangluo/fubiyun-theme/releases/tags/' . rawurlencode($tag);
+    list($body, $status, $error) = fb_curl_request($url, 20);
+    if ($status !== 200 || !is_string($body) || $body === '') {
+        return ['error' => '无法获取该版本信息' . ($error !== '' ? '：' . $error : '')];
+    }
+    $data = json_decode($body, true);
+    $info = fb_update_parse_release($data, fb_theme_version());
+    if (!$info) {
+        return ['error' => 'GitHub 返回的版本数据异常'];
+    }
+    return $info;
+}
+
+function fb_update_releases($force = false)
+{
+    $dir = fb_update_dir();
+    $cacheFile = $dir . '/releases.json';
+    $current = fb_theme_version();
+    if (!$force && is_file($cacheFile)) {
+        $cache = json_decode((string) @file_get_contents($cacheFile), true);
+        if (is_array($cache) && (time() - (int) ($cache['_time'] ?? 0)) < 600 && isset($cache['list']) && is_array($cache['list'])) {
+            $list = [];
+            foreach ($cache['list'] as $item) {
+                $item['current'] = $current;
+                $item['is_current'] = version_compare((string) ($item['latest'] ?? '0'), (string) $current, '==');
+                $item['has_update'] = version_compare((string) ($item['latest'] ?? '0'), (string) $current, '>');
+                $list[] = $item;
+            }
+            return ['current' => $current, 'list' => $list];
+        }
+    }
+    $url = 'https://api.github.com/repos/fubiwangluo/fubiyun-theme/releases?per_page=30';
+    list($body, $status, $error) = fb_curl_request($url, 20);
+    if ($status !== 200 || !is_string($body) || $body === '') {
+        return ['error' => '无法连接 GitHub 获取版本列表' . ($error !== '' ? '：' . $error : '')];
+    }
+    $data = json_decode($body, true);
+    if (!is_array($data)) {
+        return ['error' => 'GitHub 返回的版本列表格式异常'];
+    }
+    $list = [];
+    foreach ($data as $release) {
+        if (!is_array($release) || !empty($release['draft'])) {
+            continue;
+        }
+        $info = fb_update_parse_release($release, $current);
+        if (!$info) {
+            continue;
+        }
+        $info['prerelease'] = !empty($release['prerelease']);
+        $list[] = $info;
+    }
+    usort($list, function ($a, $b) {
+        return version_compare((string) ($b['latest'] ?? '0'), (string) ($a['latest'] ?? '0'));
+    });
+    $result = ['_time' => time(), 'current' => $current, 'list' => $list];
+    @file_put_contents($cacheFile, json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    return ['current' => $current, 'list' => $list];
 }
 
 function fb_update_download($params)
@@ -3392,15 +3498,29 @@ function fb_update_download($params)
 
     if ($restart) {
         $force = !empty($params['force']);
-        $info = fb_update_release_info(true);
+        $tag = trim((string) fb_param($params, 'tag', ''));
+        if ($tag !== '') {
+            $info = fb_update_release_by_tag($tag);
+        } else {
+            $info = fb_update_release_info(true);
+        }
         if (!empty($info['error'])) {
             fb_json(400, $info['error']);
         }
-        if (empty($info['has_update']) && !$force) {
-            fb_json(400, '当前已是最新版本');
-        }
-        if (empty($info['download_url'])) {
-            fb_json(400, '发布页没有找到 zip 安装包');
+        if ($tag !== '') {
+            if (!empty($info['is_current']) && !$force) {
+                fb_json(400, '当前已是该版本');
+            }
+            if (empty($info['download_url'])) {
+                fb_json(400, '该版本发布页没有找到 zip 安装包');
+            }
+        } else {
+            if (empty($info['has_update']) && !$force) {
+                fb_json(400, '当前已是最新版本');
+            }
+            if (empty($info['download_url'])) {
+                fb_json(400, '发布页没有找到 zip 安装包');
+            }
         }
         if (!is_dir($dir) || !is_writable($dir)) {
             fb_json(500, '升级目录不可写：runtime/fubiyun_update');
@@ -3415,6 +3535,7 @@ function fb_update_download($params)
         @file_put_contents($zipFile, '');
         @file_put_contents($taskFile, json_encode([
             'version' => (string) $info['latest'],
+            'tag' => (string) ($info['tag'] ?? ''),
             'url' => (string) $info['download_url'],
             'total' => $total,
             'downloaded' => 0,
@@ -3483,6 +3604,7 @@ function fb_update_download($params)
         'total' => $total,
         'done' => $done,
         'version' => (string) ($task['version'] ?? ''),
+        'tag' => (string) ($task['tag'] ?? ''),
     ]);
 }
 
@@ -3674,6 +3796,7 @@ try {
             'theme' => 'Fubiyun',
             'version' => fb_theme_version(),
             'list' => [
+                ['id' => 8, 'title' => 'Fubiyun 主题 v1.1.4 正式发布：支持版本回退，修复加价规则与更新页面布局', 'create_time' => strtotime('2026-12-17 11:00:00')],
                 ['id' => 7, 'title' => 'Fubiyun 主题 v1.1.3 正式发布：上游商品按分组展示，支持批量优化描述与加价', 'create_time' => strtotime('2026-12-16 19:00:00')],
                 ['id' => 6, 'title' => 'Fubiyun 主题 v1.1.2 正式发布：修复上游商品对接与旧财务商品算价超时', 'create_time' => strtotime('2026-12-16 17:00:00')],
                 ['id' => 5, 'title' => 'Fubiyun 主题 v1.1.0 正式发布', 'create_time' => strtotime('2026-12-16 10:00:00')],
@@ -3683,6 +3806,13 @@ try {
                 ['id' => 1, 'title' => '新闻与公告默认内容、分类筛选功能上线', 'create_time' => strtotime('2026-12-15 08:30:00')],
             ],
         ]);
+    }
+    if ($FB_PATH === '/fubi_console/update/releases' && $FB_METHOD === 'GET') {
+        $result = fb_update_releases(!empty($FB_PARAMS['force']));
+        if (!empty($result['error'])) {
+            fb_json(400, $result['error'], ['current' => fb_theme_version()]);
+        }
+        fb_json(200, 'success', $result);
     }
     if ($FB_PATH === '/fubi_console/update/check' && $FB_METHOD === 'GET') {
         $info = fb_update_release_info(!empty($FB_PARAMS['force']));

@@ -12,10 +12,20 @@
 $config = dirname(__DIR__, 2) . '/config.php';
 $payload = ['ok' => false, 'msg' => '系统未安装'];
 
+$version = '1.0.0';
+$versionFile = __DIR__ . '/version.txt';
+if (is_file($versionFile)) {
+    $v = trim((string) @file_get_contents($versionFile));
+    if ($v !== '') {
+        $version = ltrim($v, 'vV');
+    }
+}
+
 if (is_file($config)) {
     $payload = [
         'ok'      => true,
         'name'    => 'Fubiyun 管理控制台',
+        'version' => $version,
         'apiBase' => '/fubiyun/api.php?__path=',
         'base'    => '/fubiyun/',
     ];

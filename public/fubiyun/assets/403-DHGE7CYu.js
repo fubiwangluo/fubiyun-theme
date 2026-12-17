@@ -1,1 +1,1 @@
-import{E as e,H as t,v as n}from"./vue.runtime.esm-bundler-DH8qM8sw.js?v=20261216v3";import{t as r}from"./exception-base-DS1SUF3l.js?v=20261216v3";var i=e({name:`403`,__name:`index`,setup(e){return(e,i)=>{let a=r;return t(),n(a,{type:`403`})}}});export{i as default};
+import{E as e,H as t,v as n}from"./vue.runtime.esm-bundler-DH8qM8sw.js?v=20261217v2";import{t as r}from"./exception-base-DS1SUF3l.js?v=20261217v2";var i=e({name:`403`,__name:`index`,setup(e){return(e,i)=>{let a=r;return t(),n(a,{type:`403`})}}});export{i as default};

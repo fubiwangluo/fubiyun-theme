@@ -172,6 +172,13 @@
       margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line);
       border-radius: 10px; background: #fff; max-height: 260px; overflow: auto;
     }
+    .progress-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 13px; }
+    .progress-head b { font-weight: 700; }
+    .progress-track { height: 10px; border-radius: 999px; background: #e9eef7; overflow: hidden; }
+    .progress-bar { width: 0%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #1981ff, #095ff0); transition: width .25s ease; }
+    .progress-bar.is-error { background: var(--danger); }
+    .progress-bar.is-success { background: var(--green); }
+    .progress-text { margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.7; word-break: break-word; }
     .toast {
       position: fixed; left: 50%; bottom: 28px; z-index: 200;
       max-width: 90vw; padding: 10px 16px; border-radius: 10px;
@@ -386,7 +393,7 @@
               <span class="muted" style="font-size:12px;">预览即前台最终效果</span>
             </div>
             <div class="desc-preview" id="addDescPreview" hidden></div>
-            <div class="hint">百分比：售价 = 代理价 × (1 + 百分比/100)；固定金额：售价 = 代理价 + 金额。</div>
+            <div class="hint">百分比：售价 = 上游价（公开价）× (1 + 百分比/100)；固定金额：售价 = 上游价（公开价）+ 金额。</div>
           </div>
         </div>
       </div>
@@ -460,7 +467,7 @@
             </div>
           </div>
           <div class="field" style="grid-column:1/-1;">
-            <div class="hint">百分比：售价 = 代理价 × (1 + 百分比/100)；固定金额：售价 = 代理价 + 金额。添加后可保持勾选并点击「一键优化描述」套用控制台专属描述模板。</div>
+            <div class="hint">百分比：售价 = 上游价（公开价）× (1 + 百分比/100)；固定金额：售价 = 上游价（公开价）+ 金额。添加后可保持勾选并点击「一键优化描述」套用控制台专属描述模板。</div>
           </div>
         </div>
       </div>
@@ -492,12 +499,32 @@
             </select>
             <input class="input" id="markupValue" type="number" min="0" step="0.01" value="20">
           </div>
-          <div class="hint" id="markupHint">售价 = 代理价 × (1 + 百分比/100)，同时应用到购买、续费、升级利润。</div>
+          <div class="hint" id="markupHint">售价 = 上游价（公开价）× (1 + 百分比/100)，同时应用到购买、续费、升级利润。</div>
         </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn" data-close="markupModal">取消</button>
         <button type="button" class="btn primary" id="btnApplyMarkup">应用加价</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 批量操作进度 -->
+  <div class="modal-mask" id="progressModal" hidden>
+    <div class="modal sm">
+      <div class="modal-head">
+        <h3 id="progressTitle">正在处理</h3>
+      </div>
+      <div class="modal-body">
+        <div class="progress-head">
+          <b id="progressLabel">准备中</b>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="progress-text" id="progressText">等待开始…</div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn primary" id="btnProgressClose" disabled>处理中…</button>
       </div>
     </div>
   </div>
@@ -602,6 +629,33 @@
       }
       function showModal(id) { $(id).hidden = false; }
       function hideModal(id) { $(id).hidden = true; }
+      function openProgress(title) {
+        $('progressTitle').textContent = title || '正在处理';
+        $('progressLabel').textContent = '准备中';
+        $('progressText').textContent = '等待开始…';
+        $('progressPercent').textContent = '0%';
+        $('progressBar').style.width = '0%';
+        $('progressBar').className = 'progress-bar';
+        $('btnProgressClose').disabled = true;
+        $('btnProgressClose').textContent = '处理中…';
+        showModal('progressModal');
+      }
+      function updateProgress(done, total, text) {
+        var percent = total > 0 ? Math.round(done / total * 100) : 0;
+        percent = Math.max(0, Math.min(100, percent));
+        $('progressBar').style.width = percent + '%';
+        $('progressPercent').textContent = percent + '%';
+        if (text) $('progressText').textContent = text;
+      }
+      function finishProgress(ok, text) {
+        $('progressBar').style.width = '100%';
+        $('progressPercent').textContent = '100%';
+        $('progressBar').className = 'progress-bar ' + (ok ? 'is-success' : 'is-error');
+        $('progressLabel').textContent = ok ? '处理完成' : '处理结束';
+        if (text) $('progressText').textContent = text;
+        $('btnProgressClose').disabled = false;
+        $('btnProgressClose').textContent = '关闭';
+      }
 
       function switchTab(tab) {
         state.tab = tab;
@@ -952,7 +1006,7 @@
         var agentPrice = target.agent_price !== '' && target.agent_price != null ? Number(target.agent_price) : upPrice;
         var pType = Number($('addProfitType').value) ? 1 : 0;
         var pValue = Number($('addProfitPercent').value) || 0;
-        var local = pType === 1 ? agentPrice + pValue : agentPrice * (1 + pValue / 100);
+        var local = pType === 1 ? upPrice + pValue : upPrice * (1 + pValue / 100);
         var cycle = target.cycle ? ('/' + target.cycle) : '';
         $('addPricePreview').innerHTML =
           '<span>上游价：<b>¥' + money(upPrice) + esc(cycle) + '</b></span>' +
@@ -1128,14 +1182,7 @@
         if (!items.length) return;
         var secondId = Number($('batchSecondId').value) || 0;
         if (!secondId) { toast('请选择二级分组（商品必须挂在二级分组下）', 'error'); return; }
-        var payload = {
-          items: items.map(function (item) {
-            return {
-              supplier_id: Number(item.supplier_id) || 0,
-              upstream_product_id: itemUpstreamId(item),
-              name: item.name || ''
-            };
-          }),
+        var shared = {
           product_group_id: secondId,
           profit_type: Number($('batchProfitType').value) ? 1 : 0,
           profit_percent: $('batchProfitPercent').value || '0',
@@ -1146,25 +1193,50 @@
           auto_setup: Number($('batchAutoSetup').value) ? 1 : 0,
           certification: Number($('batchCertification').value) ? 1 : 0
         };
-        var btn = $('btnSaveBatchAdd');
-        btn.disabled = true;
-        btn.textContent = '添加中…';
-        api('/upstream/product/batch_add', { method: 'POST', body: JSON.stringify(payload) }).then(function (res) {
-          var data = res.data || {};
-          var added = data.added || [];
-          var failed = data.failed || [];
-          toast(res.msg || ('已添加 ' + added.length + ' 个商品'), 'success');
-          if (failed.length) {
-            var first = failed[0];
-            toast((res.msg || '') + '：' + (first.name || '') + ' ' + (first.msg || ''), 'error');
+        hideModal('batchAddModal');
+        openProgress('一键添加上游商品');
+        var total = items.length;
+        var added = 0;
+        var failed = [];
+        var index = 0;
+        updateProgress(0, total, '准备添加 ' + total + ' 个商品…');
+        function next() {
+          if (index >= total) {
+            var text = '成功添加 ' + added + ' 个商品' + (failed.length ? '，失败 ' + failed.length + ' 个：' + failed[0].name + '（' + failed[0].msg + '）' : '');
+            finishProgress(failed.length === 0, text);
+            toast(failed.length ? ('已添加 ' + added + ' 个，失败 ' + failed.length + ' 个') : ('已添加 ' + added + ' 个商品'), failed.length ? 'error' : 'success');
+            return Promise.all([loadSuppliers(), loadCatalog()]);
           }
-          hideModal('batchAddModal');
-          return Promise.all([loadSuppliers(), loadCatalog()]);
-        }).catch(function (err) {
+          var item = items[index];
+          var current = index + 1;
+          updateProgress(index, total, '正在添加 ' + current + ' / ' + total + '：' + (item.name || ''));
+          var payload = {
+            supplier_id: Number(item.supplier_id) || 0,
+            upstream_product_id: itemUpstreamId(item),
+            name: item.name || '',
+            product_group_id: shared.product_group_id,
+            profit_type: shared.profit_type,
+            profit_percent: shared.profit_percent,
+            renew_profit_type: shared.renew_profit_type,
+            renew_profit_percent: shared.renew_profit_percent,
+            upgrade_profit_type: shared.upgrade_profit_type,
+            upgrade_profit_percent: shared.upgrade_profit_percent,
+            auto_setup: shared.auto_setup,
+            certification: shared.certification
+          };
+          return api('/upstream/product', { method: 'POST', body: JSON.stringify(payload) }).then(function () {
+            added++;
+          }).catch(function (err) {
+            failed.push({ name: item.name || ('#' + itemUpstreamId(item)), msg: err.message || '添加失败' });
+          }).then(function () {
+            index++;
+            updateProgress(index, total, '已处理 ' + index + ' / ' + total);
+            return next();
+          });
+        }
+        next().catch(function (err) {
+          finishProgress(false, err.message || '批量添加失败');
           toast(err.message || '批量添加失败', 'error');
-        }).then(function () {
-          btn.disabled = false;
-          btn.textContent = '一键添加';
         });
       }
 
@@ -1172,22 +1244,38 @@
         var ids = selectedAddedIds();
         if (!ids.length) { toast('请先勾选已添加的商品', 'error'); return; }
         if (!window.confirm('确定把选中的 ' + ids.length + ' 个已添加商品套用控制台专属描述模板吗？')) return;
-        var btn = $('btnCatalogOptimize');
-        btn.disabled = true;
-        btn.textContent = '优化中…';
-        api('/upstream/product/batch_description', {
-          method: 'POST',
-          body: JSON.stringify({ ids: ids })
-        }).then(function (res) {
-          var data = res.data || {};
-          toast('已优化 ' + (data.updated || 0) + ' 个商品描述', 'success');
-          return loadCatalog();
-        }).catch(function (err) {
+        openProgress('一键优化商品描述');
+        var total = ids.length;
+        var updated = 0;
+        var failed = [];
+        var index = 0;
+        updateProgress(0, total, '准备优化 ' + total + ' 个商品描述…');
+        function next() {
+          if (index >= total) {
+            var text = '成功优化 ' + updated + ' 个商品描述' + (failed.length ? '，失败 ' + failed.length + ' 个' : '');
+            finishProgress(failed.length === 0, text);
+            toast(text, failed.length ? 'error' : 'success');
+            return loadCatalog();
+          }
+          var id = ids[index];
+          var current = index + 1;
+          updateProgress(index, total, '正在优化描述 ' + current + ' / ' + total + '（商品 ID ' + id + '）');
+          return api('/upstream/product/batch_description', {
+            method: 'POST',
+            body: JSON.stringify({ ids: [id] })
+          }).then(function () {
+            updated++;
+          }).catch(function (err) {
+            failed.push({ id: id, msg: err.message || '优化失败' });
+          }).then(function () {
+            index++;
+            updateProgress(index, total, '已处理 ' + index + ' / ' + total);
+            return next();
+          });
+        }
+        next().catch(function (err) {
+          finishProgress(false, err.message || '优化失败');
           toast(err.message || '优化失败', 'error');
-        }).then(function () {
-          btn.disabled = false;
-          btn.textContent = '一键优化描述';
-          updateSelectionBar();
         });
       }
 
@@ -1205,8 +1293,8 @@
       function updateMarkupHint() {
         var type = Number($('markupType').value) ? 1 : 0;
         $('markupHint').textContent = type === 1
-          ? '售价 = 代理价 + 固定金额，同时应用到购买、续费、升级利润。'
-          : '售价 = 代理价 × (1 + 百分比/100)，同时应用到购买、续费、升级利润。';
+          ? '售价 = 上游价（公开价）+ 固定金额，同时应用到购买、续费、升级利润。'
+          : '售价 = 上游价（公开价）× (1 + 百分比/100)，同时应用到购买、续费、升级利润。';
       }
 
       function applyMarkup() {
@@ -1214,26 +1302,40 @@
         if (!ids.length) return;
         var value = Number($('markupValue').value);
         if (!isFinite(value) || value < 0) { toast('请输入正确的加价数值', 'error'); return; }
-        var btn = $('btnApplyMarkup');
-        btn.disabled = true;
-        btn.textContent = '应用中…';
-        api('/upstream/product/batch_markup', {
-          method: 'POST',
-          body: JSON.stringify({
-            ids: ids,
-            profit_type: Number($('markupType').value) ? 1 : 0,
-            profit_percent: value
-          })
-        }).then(function (res) {
-          var data = res.data || {};
-          toast('已为 ' + (data.updated || 0) + ' 个商品设置加价价格', 'success');
-          hideModal('markupModal');
-          return loadCatalog();
-        }).catch(function (err) {
+        var profitType = Number($('markupType').value) ? 1 : 0;
+        hideModal('markupModal');
+        openProgress('一键设置加价价格');
+        var total = ids.length;
+        var updated = 0;
+        var failed = [];
+        var index = 0;
+        updateProgress(0, total, '准备设置 ' + total + ' 个商品价格…');
+        function next() {
+          if (index >= total) {
+            var text = '成功设置 ' + updated + ' 个商品价格' + (failed.length ? '，失败 ' + failed.length + ' 个' : '');
+            finishProgress(failed.length === 0, text);
+            toast(text, failed.length ? 'error' : 'success');
+            return loadCatalog();
+          }
+          var id = ids[index];
+          var current = index + 1;
+          updateProgress(index, total, '正在设置价格 ' + current + ' / ' + total + '（商品 ID ' + id + '）');
+          return api('/upstream/product/batch_markup', {
+            method: 'POST',
+            body: JSON.stringify({ ids: [id], profit_type: profitType, profit_percent: value })
+          }).then(function () {
+            updated++;
+          }).catch(function (err) {
+            failed.push({ id: id, msg: err.message || '设置失败' });
+          }).then(function () {
+            index++;
+            updateProgress(index, total, '已处理 ' + index + ' / ' + total);
+            return next();
+          });
+        }
+        next().catch(function (err) {
+          finishProgress(false, err.message || '设置失败');
           toast(err.message || '设置失败', 'error');
-        }).then(function () {
-          btn.disabled = false;
-          btn.textContent = '应用加价';
         });
       }
 
@@ -1264,6 +1366,7 @@
         $('btnApplyMarkup').addEventListener('click', applyMarkup);
         $('markupType').addEventListener('change', updateMarkupHint);
         $('btnSaveBatchAdd').addEventListener('click', saveBatchAdd);
+        $('btnProgressClose').addEventListener('click', function () { hideModal('progressModal'); });
 
         $('catalogMode').addEventListener('change', function () {
           state.catalogMode = this.value;

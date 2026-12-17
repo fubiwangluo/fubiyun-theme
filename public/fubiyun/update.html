@@ -90,6 +90,24 @@
     .notes-body { color: #475467; font-size: 13px; line-height: 1.9; white-space: pre-wrap; word-break: break-word; }
     .notes-empty { color: var(--muted); font-size: 12px; }
     .meta { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .history { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .history h2 { margin: 0 0 8px; font-size: 15px; }
+    .history-tip { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .release-list { display: flex; flex-direction: column; gap: 10px; }
+    .release-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcff;
+    }
+    .release-main { min-width: 0; }
+    .release-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 13px; }
+    .release-title .muted { font-weight: 400; font-size: 12px; }
+    .release-meta { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.6; word-break: break-word; }
+    .rel-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .rel-badge.current { background: #edf9f3; color: var(--success); }
+    .rel-badge.new { background: #eef5ff; color: var(--primary); }
+    .rel-badge.old { background: #f1f5f9; color: #64748b; }
+    .release-action { flex: none; }
+    .btn.sm { height: 32px; padding: 0 12px; font-size: 12px; border-radius: 8px; }
     .toast {
       position: fixed; left: 50%; bottom: 30px; z-index: 100;
       max-width: 90vw; padding: 10px 16px; border-radius: 10px;
@@ -126,7 +144,7 @@
       <div class="head">
         <div>
           <h1>主题在线更新</h1>
-          <p>自动检测 GitHub 最新正式版本。检测到新版本后可直接在线下载、解压并更新主题文件。</p>
+          <p>自动检测 GitHub 最新正式版本，支持在线更新；也可以从历史版本中选择回退，切换后会下载对应版本安装包并覆盖当前主题文件。</p>
         </div>
       </div>
 
@@ -165,6 +183,12 @@
           <div id="releaseNotes" class="notes-empty">暂无更新说明</div>
           <div id="releaseMeta" class="meta"></div>
         </div>
+
+        <div class="history">
+          <h2>历史版本与回退</h2>
+          <p class="history-tip">可选择任意已发布版本切换。回退会下载对应版本安装包并覆盖当前主题文件，请确认后再操作。</p>
+          <div id="releaseList" class="release-list"><div class="notes-empty">正在加载版本列表…</div></div>
+        </div>
       </div>
     </section>
   </main>
@@ -176,9 +200,15 @@
       'use strict';
       var apiBase = '';
       var currentInfo = null;
+      var releases = [];
       var updating = false;
 
       function $(id) { return document.getElementById(id); }
+      function esc(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
       function toast(msg, type) {
         var el = $('toast');
         el.textContent = msg;
@@ -263,6 +293,53 @@
         $('releaseMeta').textContent = meta.join(' · ');
       }
 
+      function formatReleaseTime(value) {
+        return String(value || '').replace('T', ' ').replace('Z', '');
+      }
+
+      function renderReleases() {
+        var box = $('releaseList');
+        if (!releases.length) {
+          box.innerHTML = '<div class="notes-empty">暂无历史版本</div>';
+          return;
+        }
+        var html = '';
+        releases.forEach(function (r) {
+          var isCurrent = !!r.is_current;
+          var hasAsset = !!r.download_url;
+          var badge = isCurrent
+            ? '<span class="rel-badge current">当前版本</span>'
+            : (r.has_update ? '<span class="rel-badge new">新版本</span>' : '<span class="rel-badge old">历史版本</span>');
+          var action = '';
+          if (isCurrent) {
+            action = '<button class="btn sm" type="button" disabled>当前版本</button>';
+          } else if (!hasAsset) {
+            action = '<button class="btn sm" type="button" disabled>无安装包</button>';
+          } else {
+            action = '<button class="btn sm primary js-switch-version" type="button" data-tag="' + esc(r.tag) + '" data-version="' + esc(r.latest) + '" data-rollback="' + (r.has_update ? '0' : '1') + '">' + (r.has_update ? '更新到此版本' : '回退到此版本') + '</button>';
+          }
+          html += '<div class="release-item">' +
+            '<div class="release-main">' +
+              '<div class="release-title">' + badge + '<b>v' + esc(r.latest) + '</b><span class="muted">' + esc(r.name || '') + '</span></div>' +
+              '<div class="release-meta">发布时间：' + esc(formatReleaseTime(r.published_at)) + (r.asset_name ? ' · 安装包：' + esc(r.asset_name) : '') + '</div>' +
+            '</div>' +
+            '<div class="release-action">' + action + '</div>' +
+          '</div>';
+        });
+        box.innerHTML = html;
+      }
+
+      function loadReleases(force) {
+        return api('/fubi_console/update/releases' + (force ? '?force=1' : '')).then(function (res) {
+          var d = res.data || {};
+          releases = d.list || [];
+          if (d.current && currentInfo) currentInfo.current = d.current;
+          renderReleases();
+        }).catch(function (err) {
+          $('releaseList').innerHTML = '<div class="notes-empty">' + esc(err.message || '加载历史版本失败') + '</div>';
+        });
+      }
+
       function check(force) {
         if (updating) return Promise.resolve();
         $('loading').hidden = false;
@@ -272,6 +349,7 @@
           renderInfo(res.data || {});
           $('loading').hidden = true;
           $('panel').hidden = false;
+          return loadReleases(force);
         }).catch(function (err) {
           $('loading').hidden = true;
           $('panel').hidden = false;
@@ -289,10 +367,12 @@
         return bytes + ' B';
       }
 
-      function downloadChunks() {
+      function downloadChunks(tag) {
+        var first = { restart: true };
+        if (tag) first.tag = tag;
         return api('/fubi_console/update/download', {
           method: 'POST',
-          body: JSON.stringify({ restart: true })
+          body: JSON.stringify(first)
         }).then(function (res) {
           var d = res.data || {};
           if (d.done) {
@@ -318,19 +398,23 @@
         });
       }
 
-      function update() {
+      function startUpdate(target) {
         if (updating) return;
-        if (!currentInfo || !currentInfo.has_update) {
+        target = target || {};
+        var tag = target.tag || '';
+        var version = target.version || (currentInfo && currentInfo.latest) || '';
+        var isRollback = !!target.isRollback;
+        if (!tag && (!currentInfo || !currentInfo.has_update)) {
           toast('当前已是最新版本', 'success');
           return;
         }
         updating = true;
         $('checkBtn').disabled = true;
         $('updateBtn').disabled = true;
-        setStatus('正在更新主题，请勿关闭页面…', 'is-loading');
-        setProgress(5, '准备更新', '正在连接 GitHub 获取安装包…', '');
+        setStatus(isRollback ? ('正在回退到 v' + version + '，请勿关闭页面…') : '正在更新主题，请勿关闭页面…', 'is-loading');
+        setProgress(5, isRollback ? '准备回退' : '准备更新', '正在连接 GitHub 获取安装包…', '');
 
-        downloadChunks()
+        downloadChunks(tag)
           .then(function () {
             setProgress(50, '解压安装包', '正在解压安装包…', '');
             return api('/fubi_console/update/extract', { method: 'POST', body: JSON.stringify({}) });
@@ -342,20 +426,24 @@
           })
           .then(function (res) {
             var d = res.data || {};
-            var version = d.version || currentInfo.latest;
-            setProgress(100, '更新完成', '主题已更新到 v' + version + '，请刷新前台页面查看效果。', 'success');
-            setStatus('更新完成，当前版本 v' + version, 'is-ok');
-            $('currentVersion').textContent = 'v' + version;
-            currentInfo.current = version;
-            currentInfo.has_update = false;
+            var newVersion = d.version || version;
+            var actionText = isRollback ? '回退' : '更新';
+            setProgress(100, actionText + '完成', '主题已' + actionText + '到 v' + newVersion + '，请刷新前台页面查看效果。', 'success');
+            setStatus(actionText + '完成，当前版本 v' + newVersion, 'is-ok');
+            $('currentVersion').textContent = 'v' + newVersion;
+            if (currentInfo) {
+              currentInfo.current = newVersion;
+              currentInfo.has_update = false;
+            }
             $('updateBtn').hidden = true;
-            toast('主题更新完成', 'success');
+            toast('主题' + actionText + '完成', 'success');
             updating = false;
             $('checkBtn').disabled = false;
             $('updateBtn').disabled = false;
+            loadReleases(true);
           })
           .catch(function (err) {
-            setProgress(100, '更新失败', err.message || '更新失败，请稍后重试', 'error');
+            setProgress(100, '操作失败', err.message || '更新失败，请稍后重试', 'error');
             setStatus(err.message || '更新失败', 'is-error');
             toast(err.message || '更新失败', 'error');
             updating = false;
@@ -364,8 +452,25 @@
           });
       }
 
+      function update() {
+        if (!currentInfo || !currentInfo.has_update) {
+          toast('当前已是最新版本', 'success');
+          return;
+        }
+        startUpdate({ tag: currentInfo.tag || '', version: currentInfo.latest, isRollback: false });
+      }
+
       $('checkBtn').addEventListener('click', function () { check(true); });
       $('updateBtn').addEventListener('click', update);
+      $('releaseList').addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.js-switch-version') : null;
+        if (!btn || updating) return;
+        var tag = btn.getAttribute('data-tag');
+        var version = btn.getAttribute('data-version');
+        var isRollback = btn.getAttribute('data-rollback') === '1';
+        if (!window.confirm('确定将主题' + (isRollback ? '回退' : '切换') + '到 v' + version + ' 吗？当前主题文件将被覆盖。')) return;
+        startUpdate({ tag: tag, version: version, isRollback: isRollback });
+      });
 
       fetch('bootstrap.php?format=json', { cache: 'no-store' })
         .then(function (res) { return res.json(); })

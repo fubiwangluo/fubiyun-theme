@@ -1,0 +1,1420 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('fb-embed');</script>
+  <title>上游 - Fubiyun 控制台</title>
+  <link rel="icon" href="/fubiyun/favicon.svg">
+  <style>
+    :root {
+      --primary: #1677ff;
+      --primary-deep: #095ff0;
+      --ink: #1c2330;
+      --muted: #667085;
+      --line: #e6eaf2;
+      --bg: #f4f6fb;
+      --card: #fff;
+      --danger: #e5484d;
+      --green: #12a06a;
+      --orange: #d97706;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; }
+    .fb-embed .topbar { display: none !important; }
+    .fb-embed .wrap { margin-top: 0; max-width: none; padding: 12px 14px 24px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      height: 64px; padding: 0 24px;
+      background: rgba(255,255,255,.88); border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; }
+    .brand span { color: var(--muted); font-size: 13px; font-weight: 400; }
+    .back {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 13px;
+    }
+    .back:hover { border-color: rgba(22,119,255,.4); color: var(--primary); }
+    .wrap { max-width: 1280px; margin: 24px auto 60px; padding: 0 20px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 38px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab:hover { color: var(--ink); }
+    .tab.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .card {
+      padding: 20px 22px; margin-bottom: 16px;
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(31,55,110,.05);
+    }
+    .info {
+      display: flex; gap: 8px; align-items: flex-start;
+      padding: 11px 14px; margin-bottom: 14px; border-radius: 10px;
+      background: #f0f7ff; color: #31527d; font-size: 12px; line-height: 1.7;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .toolbar .spacer { flex: 1; }
+    .selection-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding: 10px 12px; margin-bottom: 14px; border: 1px solid var(--line);
+      border-radius: 10px; background: #f8faff;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: rgba(22,119,255,.4); color: var(--primary); }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: var(--primary-deep); color: #fff; }
+    .btn.danger { color: var(--danger); }
+    .btn.danger:hover { border-color: rgba(229,72,77,.4); color: var(--danger); }
+    .btn.sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn:disabled:hover { border-color: var(--line); color: var(--ink); }
+    .btn.primary:disabled:hover { background: var(--primary); color: #fff; }
+    .input, .select {
+      height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; color: var(--ink); font-size: 13px; outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,119,255,.08); }
+    .input.w-search { width: 220px; }
+    .muted { color: var(--muted); }
+    .empty { padding: 40px 20px; color: var(--muted); font-size: 13px; text-align: center; }
+    .loading { padding: 32px 20px; color: var(--muted); font-size: 13px; text-align: center; }
+    .group-card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 12px; background: #fff; }
+    .group-head {
+      display: flex; align-items: center; gap: 9px;
+      padding: 11px 14px; background: #f8faff; border-bottom: 1px solid var(--line);
+      cursor: pointer; user-select: none;
+    }
+    .group-card.is-collapsed .group-head { border-bottom: 0; }
+    .group-card.is-collapsed .group-body { display: none; }
+    .group-arrow { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; color: #98a2b3; transition: transform .16s; font-size: 12px; }
+    .group-card.is-collapsed .group-arrow { transform: rotate(-90deg); }
+    .group-title { font-weight: 700; font-size: 13px; }
+    .group-count { color: var(--muted); font-size: 12px; }
+    .table-wrap { overflow-x: auto; }
+    table.table { width: 100%; border-collapse: collapse; }
+    table.table th, table.table td { padding: 9px 12px; border-bottom: 1px solid #eef2f7; text-align: left; vertical-align: middle; font-size: 13px; }
+    table.table th { color: var(--muted); font-size: 12px; font-weight: 600; background: #fff; white-space: nowrap; }
+    table.table tr:last-child td { border-bottom: 0; }
+    table.table tbody tr:hover { background: #fafcff; }
+    .check { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; }
+    .pid { display: inline-block; margin-right: 5px; color: #1677ff; font-weight: 700; font-size: 12px; }
+    .pname { font-weight: 600; color: var(--ink); }
+    .price-upstream { color: #475467; white-space: nowrap; }
+    .price-agent { color: #e5484d; font-weight: 700; white-space: nowrap; }
+    .badge {
+      display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .badge-green { background: #eafaf2; color: #0e8f5f; }
+    .badge-blue { background: #eef5ff; color: #1677ff; }
+    .badge-gray { background: #f1f5f9; color: #64748b; }
+    .badge-orange { background: #fff7ed; color: #c2410c; }
+    .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+    .pagination .btn.sm { height: 28px; }
+    .pagination select { height: 28px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: 12px; }
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(15,23,42,.42); backdrop-filter: blur(2px);
+    }
+    .modal {
+      width: min(760px, 100%); max-height: calc(100vh - 40px); overflow: auto;
+      background: #fff; border-radius: 16px; box-shadow: 0 24px 70px rgba(15,23,42,.22);
+    }
+    .modal.sm { width: min(460px, 100%); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+    .modal-head h3 { margin: 0; font-size: 16px; }
+    .modal-close { width: 28px; height: 28px; border: 0; border-radius: 8px; background: #f5f7fb; color: var(--muted); font-size: 18px; cursor: pointer; }
+    .modal-body { padding: 18px 20px; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px 18px; }
+    .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; margin-bottom: 6px; color: #475467; font-size: 12px; font-weight: 600; }
+    .field .input, .field .select, .field textarea { width: 100%; }
+    .field textarea {
+      min-height: 96px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px;
+      font-size: 13px; line-height: 1.65; resize: vertical; outline: none;
+    }
+    .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,119,255,.08); }
+    .field .hint { margin-top: 5px; color: #98a2b3; font-size: 11px; line-height: 1.6; }
+    .inline-fields { display: flex; gap: 8px; }
+    .inline-fields .select { width: 118px; flex: none; }
+    .inline-fields .input { flex: 1; min-width: 0; }
+    .price-preview {
+      display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 10px 12px; margin-bottom: 12px;
+      border-radius: 10px; background: #f8faff; border: 1px solid var(--line); font-size: 12px;
+    }
+    .price-preview b { color: var(--primary); }
+    .desc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+    .desc-preview {
+      margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line);
+      border-radius: 10px; background: #fff; max-height: 260px; overflow: auto;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; z-index: 200;
+      max-width: 90vw; padding: 10px 16px; border-radius: 10px;
+      background: rgba(28,35,48,.94); color: #fff; font-size: 13px;
+      opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: rgba(229,72,77,.96); }
+    .toast.success { background: rgba(18,155,110,.96); }
+    @media (max-width: 720px) {
+      .topbar { padding: 0 14px; }
+      .wrap { padding: 0 12px 24px; }
+      .card { padding: 14px; }
+      .form-row { grid-template-columns: 1fr; }
+      .input.w-search { width: 160px; }
+      .toolbar .spacer { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/fubiyun/favicon.svg" alt="">
+      Fubiyun 控制台 <span>/ 上游</span>
+    </div>
+    <a class="back" href="/fubiyun/">← 返回控制台</a>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs">
+      <button type="button" class="tab is-active" data-tab="catalog">添加上游商品</button>
+      <button type="button" class="tab" data-tab="suppliers">供应商</button>
+    </div>
+
+    <section class="card" id="panel-catalog">
+      <div class="info">
+        <span>选择供应商或魔方推荐商品，按分组浏览上游商品。每行显示上游商品 ID，同时展示上游价（公开价）和代理价（上游给你的优惠价）。勾选商品后可一键添加；添加后保持勾选，可继续一键优化商品描述或一键设置加价价格。也可以点击单行「添加」。</span>
+      </div>
+      <div class="toolbar">
+        <select class="select" id="catalogMode">
+          <option value="supplier">指定供应商商品</option>
+          <option value="recommend">魔方推荐商品</option>
+        </select>
+        <select class="select" id="catalogSupplier" style="min-width:200px;"></select>
+        <input class="input w-search" id="catalogKeywords" placeholder="搜索上游商品名称">
+        <button type="button" class="btn primary" id="btnCatalogSearch">查询</button>
+        <button type="button" class="btn" id="btnCatalogRefresh">刷新</button>
+      </div>
+      <div class="selection-bar">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#475467;cursor:pointer;">
+          <input type="checkbox" class="check" id="selectAllCatalog"> 全选本页
+        </label>
+        <span class="muted" id="selectedCatalogCount">已选 0 个</span>
+        <span class="spacer" style="flex:1;"></span>
+        <button type="button" class="btn primary" id="btnBatchAdd" disabled>一键添加</button>
+        <button type="button" class="btn" id="btnCatalogOptimize" disabled>一键优化描述</button>
+        <button type="button" class="btn" id="btnCatalogMarkup" disabled>一键设置加价价格</button>
+      </div>
+      <div id="catalogList"></div>
+      <div class="pagination" id="catalogPagination"></div>
+    </section>
+
+    <section class="card" id="panel-suppliers" hidden>
+      <div class="toolbar">
+        <span class="muted" id="supplierSummary">供应商</span>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="btnRefreshSuppliers">刷新</button>
+        <button type="button" class="btn primary" id="btnAddSupplier">添加供应商</button>
+      </div>
+      <div id="supplierList"></div>
+    </section>
+  </main>
+
+  <!-- 添加/编辑供应商 -->
+  <div class="modal-mask" id="supplierModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="supplierModalTitle">添加供应商</h3>
+        <button type="button" class="modal-close" data-close="supplierModal">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="supId">
+        <div class="form-row">
+          <div class="field">
+            <label>接入类型</label>
+            <select class="select" id="supType">
+              <option value="finance">魔方财务（finance）</option>
+              <option value="default">默认（default）</option>
+              <option value="whmcs">WHMCS</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>供应商名称</label>
+            <input class="input" id="supName" placeholder="例如：伏笔云">
+          </div>
+          <div class="field">
+            <label>接口地址</label>
+            <input class="input" id="supUrl" placeholder="https://example.com/（含 http/https）">
+          </div>
+          <div class="field">
+            <label>账号</label>
+            <input class="input" id="supUsername" placeholder="上游登录账号">
+          </div>
+          <div class="field">
+            <label>Token</label>
+            <input class="input" id="supToken" placeholder="上游提供的 Token / 密码">
+          </div>
+          <div class="field">
+            <label>Secret</label>
+            <textarea id="supSecret" rows="2" placeholder="上游提供的 Secret"></textarea>
+          </div>
+          <div class="field">
+            <label>汇率</label>
+            <input class="input" id="supRate" placeholder="1.00000">
+          </div>
+          <div class="field">
+            <label>自动更新汇率</label>
+            <select class="select" id="supAutoRate">
+              <option value="1">开启</option>
+              <option value="0">关闭</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>联系人</label>
+            <input class="input" id="supContact" placeholder="选填">
+          </div>
+          <div class="field">
+            <label>备注</label>
+            <input class="input" id="supNotes" placeholder="选填">
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="supplierModal">取消</button>
+        <button type="button" class="btn primary" id="btnSaveSupplier">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 单个添加上游商品 -->
+  <div class="modal-mask" id="productModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>添加上游商品</h3>
+        <button type="button" class="modal-close" data-close="productModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="price-preview" id="addPricePreview"></div>
+        <div class="form-row">
+          <div class="field">
+            <label>商品名称</label>
+            <input class="input" id="addName" placeholder="本地展示的商品名称">
+          </div>
+          <div class="field">
+            <label>一级分组</label>
+            <select class="select" id="addFirstId"></select>
+          </div>
+          <div class="field">
+            <label>二级分组</label>
+            <select class="select" id="addSecondId"></select>
+          </div>
+          <div class="field">
+            <label>自动开通</label>
+            <select class="select" id="addAutoSetup">
+              <option value="1">开通后自动下单上游</option>
+              <option value="0">手动处理</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>实名认证</label>
+            <select class="select" id="addCertification">
+              <option value="0">不需要</option>
+              <option value="1">需要实名</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>购买利润</label>
+            <div class="inline-fields">
+              <select class="select" id="addProfitType">
+                <option value="0">百分比</option>
+                <option value="1">固定金额</option>
+              </select>
+              <input class="input" id="addProfitPercent" type="number" min="0" step="0.01" value="20">
+            </div>
+          </div>
+          <div class="field">
+            <label>续费利润</label>
+            <div class="inline-fields">
+              <select class="select" id="addRenewType">
+                <option value="0">百分比</option>
+                <option value="1">固定金额</option>
+              </select>
+              <input class="input" id="addRenewPercent" type="number" min="0" step="0.01" value="20">
+            </div>
+          </div>
+          <div class="field">
+            <label>升级利润</label>
+            <div class="inline-fields">
+              <select class="select" id="addUpgradeType">
+                <option value="0">百分比</option>
+                <option value="1">固定金额</option>
+              </select>
+              <input class="input" id="addUpgradePercent" type="number" min="0" step="0.01" value="20">
+            </div>
+          </div>
+          <div class="field" style="grid-column:1/-1;">
+            <label>商品描述</label>
+            <textarea id="addDescription" rows="6" placeholder="支持 HTML 源码，前台按 HTML 渲染"></textarea>
+            <div class="desc-tools">
+              <button type="button" class="btn sm" id="btnDescTemplate">控制台专属描述模板</button>
+              <button type="button" class="btn sm" id="btnDescPreview">预览 HTML</button>
+              <span class="muted" style="font-size:12px;">预览即前台最终效果</span>
+            </div>
+            <div class="desc-preview" id="addDescPreview" hidden></div>
+            <div class="hint">百分比：售价 = 代理价 × (1 + 百分比/100)；固定金额：售价 = 代理价 + 金额。</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="productModal">取消</button>
+        <button type="button" class="btn primary" id="btnSaveProduct">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 批量添加上游商品 -->
+  <div class="modal-mask" id="batchAddModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>一键添加上游商品</h3>
+        <button type="button" class="modal-close" data-close="batchAddModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="price-preview" id="batchAddSummary"></div>
+        <div class="form-row">
+          <div class="field">
+            <label>一级分组</label>
+            <select class="select" id="batchFirstId"></select>
+          </div>
+          <div class="field">
+            <label>二级分组</label>
+            <select class="select" id="batchSecondId"></select>
+          </div>
+          <div class="field">
+            <label>自动开通</label>
+            <select class="select" id="batchAutoSetup">
+              <option value="1">开通后自动下单上游</option>
+              <option value="0">手动处理</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>实名认证</label>
+            <select class="select" id="batchCertification">
+              <option value="0">不需要</option>
+              <option value="1">需要实名</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>购买利润</label>
+            <div class="inline-fields">
+              <select class="select" id="batchProfitType">
+                <option value="0">百分比</option>
+                <option value="1">固定金额</option>
+              </select>
+              <input class="input" id="batchProfitPercent" type="number" min="0" step="0.01" value="20">
+            </div>
+          </div>
+          <div class="field">
+            <label>续费利润</label>
+            <div class="inline-fields">
+              <select class="select" id="batchRenewType">
+                <option value="0">百分比</option>
+                <option value="1">固定金额</option>
+              </select>
+              <input class="input" id="batchRenewPercent" type="number" min="0" step="0.01" value="20">
+            </div>
+          </div>
+          <div class="field">
+            <label>升级利润</label>
+            <div class="inline-fields">
+              <select class="select" id="batchUpgradeType">
+                <option value="0">百分比</option>
+                <option value="1">固定金额</option>
+              </select>
+              <input class="input" id="batchUpgradePercent" type="number" min="0" step="0.01" value="20">
+            </div>
+          </div>
+          <div class="field" style="grid-column:1/-1;">
+            <div class="hint">百分比：售价 = 代理价 × (1 + 百分比/100)；固定金额：售价 = 代理价 + 金额。添加后可保持勾选并点击「一键优化描述」套用控制台专属描述模板。</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="batchAddModal">取消</button>
+        <button type="button" class="btn primary" id="btnSaveBatchAdd">一键添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 一键设置加价价格 -->
+  <div class="modal-mask" id="markupModal" hidden>
+    <div class="modal sm">
+      <div class="modal-head">
+        <h3>一键设置加价价格</h3>
+        <button type="button" class="modal-close" data-close="markupModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>已选已添加商品</label>
+          <div class="muted" id="markupSelectedCount">0 个</div>
+        </div>
+        <div class="field">
+          <label>加价方式</label>
+          <div class="inline-fields">
+            <select class="select" id="markupType">
+              <option value="0">百分比</option>
+              <option value="1">固定金额</option>
+            </select>
+            <input class="input" id="markupValue" type="number" min="0" step="0.01" value="20">
+          </div>
+          <div class="hint" id="markupHint">售价 = 代理价 × (1 + 百分比/100)，同时应用到购买、续费、升级利润。</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="markupModal">取消</button>
+        <button type="button" class="btn primary" id="btnApplyMarkup">应用加价</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var apiBase = '';
+      var state = {
+        tab: 'catalog',
+        suppliers: [],
+        groupsFirst: [],
+        groupsSecond: [],
+        catalogMode: 'supplier',
+        catalogSupplier: 0,
+        catalogKeywords: '',
+        catalogPage: 1,
+        catalogLimit: 20,
+        catalogList: [],
+        catalogCount: 0,
+        catalogLoading: false,
+        collapsedCatalog: {},
+        catalogSelected: {},
+        addTarget: null,
+        batchAddTargets: [],
+        markupIds: []
+      };
+
+      function $(id) { return document.getElementById(id); }
+      function esc(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function money(value) {
+        var n = Number(value);
+        if (!isFinite(n)) n = 0;
+        return n.toFixed(2);
+      }
+      function toast(msg, type) {
+        var el = $('toast');
+        el.textContent = msg;
+        el.className = 'toast show' + (type ? ' ' + type : '');
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(function () { el.className = 'toast'; }, 3200);
+      }
+      function getToken() {
+        try {
+          var raw = localStorage.getItem('SOY_token');
+          if (!raw) return '';
+          var token = JSON.parse(raw);
+          return typeof token === 'string' ? token : '';
+        } catch (e) { return ''; }
+      }
+      function api(path, options) {
+        options = options || {};
+        var headers = { Accept: 'application/json' };
+        var token = getToken();
+        if (token) headers.Authorization = 'Bearer ' + token;
+        if (options.body && typeof options.body === 'string') headers['Content-Type'] = 'application/json';
+        return fetch(apiBase + path, {
+          method: options.method || 'GET',
+          credentials: 'include',
+          cache: 'no-store',
+          headers: headers,
+          body: options.body
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) === 401 || Number(data.status) === 403) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) !== 200) throw new Error(data.msg || '请求失败');
+            return data;
+          });
+        });
+      }
+      function decodeHtml(value) {
+        var ta = document.createElement('textarea');
+        ta.innerHTML = String(value == null ? '' : value);
+        return ta.value;
+      }
+      function itemUpstreamId(item) {
+        return Number(item.upstream_product_id) || Number(item.id) || 0;
+      }
+      function itemKey(item) {
+        return (Number(item.supplier_id) || 0) + ':' + itemUpstreamId(item);
+      }
+      function selectedItems() {
+        return Object.keys(state.catalogSelected).map(function (k) { return state.catalogSelected[k]; });
+      }
+      function selectedAddedIds() {
+        return selectedItems()
+          .filter(function (item) { return Number(item.agent) === 1 && Number(item.local_product_id) > 0; })
+          .map(function (item) { return Number(item.local_product_id); });
+      }
+      function showModal(id) { $(id).hidden = false; }
+      function hideModal(id) { $(id).hidden = true; }
+
+      function switchTab(tab) {
+        state.tab = tab;
+        document.querySelectorAll('.tab').forEach(function (btn) {
+          btn.classList.toggle('is-active', btn.getAttribute('data-tab') === tab);
+        });
+        $('panel-catalog').hidden = tab !== 'catalog';
+        $('panel-suppliers').hidden = tab !== 'suppliers';
+        if (tab === 'catalog') renderCatalog();
+        if (tab === 'suppliers') renderSuppliers();
+      }
+
+      function loadGroups() {
+        return Promise.all([
+          api('/product/group/first'),
+          api('/product/group/second?id=-1')
+        ]).then(function (res) {
+          state.groupsFirst = (res[0].data && res[0].data.list) || [];
+          state.groupsSecond = (res[1].data && res[1].data.list) || [];
+        });
+      }
+
+      function loadSuppliers() {
+        return api('/supplier').then(function (res) {
+          state.suppliers = (res.data && res.data.list) || [];
+          renderSupplierOptions();
+          renderSuppliers();
+          renderCatalogControls();
+          if (state.tab === 'catalog') renderCatalog();
+        });
+      }
+
+      function renderSupplierOptions() {
+        var sel = $('catalogSupplier');
+        var html = '';
+        state.suppliers.forEach(function (s) {
+          html += '<option value="' + Number(s.id) + '">' + esc(s.name) + '（已添加 ' + Number(s.product_num || 0) + '）</option>';
+        });
+        if (!state.suppliers.length) html = '<option value="0">请先添加供应商</option>';
+        sel.innerHTML = html;
+        if (state.catalogSupplier && state.suppliers.some(function (s) { return Number(s.id) === Number(state.catalogSupplier); })) {
+          sel.value = String(state.catalogSupplier);
+        } else {
+          state.catalogSupplier = state.suppliers.length ? Number(state.suppliers[0].id) : 0;
+          sel.value = String(state.catalogSupplier);
+        }
+      }
+
+      function renderCatalogControls() {
+        $('catalogMode').value = state.catalogMode;
+        $('catalogSupplier').style.display = state.catalogMode === 'supplier' ? '' : 'none';
+        $('catalogKeywords').value = state.catalogKeywords;
+      }
+
+      function loadCatalog() {
+        if (state.catalogMode === 'supplier' && !state.catalogSupplier) {
+          state.catalogList = [];
+          state.catalogCount = 0;
+          renderCatalog();
+          return Promise.resolve();
+        }
+        state.catalogLoading = true;
+        renderCatalog();
+        var page = state.catalogPage;
+        var limit = state.catalogLimit;
+        var keyword = state.catalogKeywords.trim();
+        var path;
+        if (state.catalogMode === 'recommend') {
+          path = '/upstream/recommend/product?page=' + page + '&limit=' + limit;
+        } else {
+          path = '/supplier/' + state.catalogSupplier + '/product?page=' + page + '&limit=' + limit;
+        }
+        if (keyword) path += '&keywords=' + encodeURIComponent(keyword);
+        return api(path).then(function (res) {
+          state.catalogList = (res.data && res.data.list) || [];
+          state.catalogCount = Number((res.data && res.data.count) || state.catalogList.length);
+          state.catalogLoading = false;
+          var map = {};
+          state.catalogList.forEach(function (item, idx) {
+            item._idx = idx;
+            item._key = itemKey(item);
+            map[item._key] = item;
+          });
+          Object.keys(state.catalogSelected).forEach(function (key) {
+            if (map[key]) state.catalogSelected[key] = map[key];
+          });
+          renderCatalog();
+        }).catch(function (err) {
+          state.catalogLoading = false;
+          state.catalogList = [];
+          state.catalogCount = 0;
+          renderCatalog();
+          toast(err.message || '拉取上游商品失败', 'error');
+        });
+      }
+
+      function catalogGroupInfo(item) {
+        var gid = Number(item.gid) || 0;
+        if (gid > 0) return { key: 'gid:' + gid, title: '分组 #' + gid };
+        if (state.catalogMode === 'recommend') {
+          var sn = item.supplier_name || (item.supplier && item.supplier.name) || '未知供应商';
+          return { key: 'supplier:' + sn, title: '供应商：' + sn };
+        }
+        return { key: 'none', title: '未分组' };
+      }
+
+      function updateSelectionBar() {
+        var selected = selectedItems();
+        var unadded = selected.filter(function (item) { return Number(item.agent) !== 1; });
+        var addedIds = selectedAddedIds();
+        $('selectedCatalogCount').textContent = '已选 ' + selected.length + ' 个';
+        $('btnBatchAdd').disabled = unadded.length === 0;
+        $('btnCatalogOptimize').disabled = addedIds.length === 0;
+        $('btnCatalogMarkup').disabled = addedIds.length === 0;
+        var pageKeys = state.catalogList.map(itemKey);
+        var selectedOnPage = pageKeys.filter(function (k) { return !!state.catalogSelected[k]; }).length;
+        var all = $('selectAllCatalog');
+        all.checked = pageKeys.length > 0 && selectedOnPage === pageKeys.length;
+        all.indeterminate = selectedOnPage > 0 && selectedOnPage < pageKeys.length;
+      }
+
+      function renderCatalog() {
+        var box = $('catalogList');
+        if (state.catalogLoading) {
+          box.innerHTML = '<div class="loading">正在拉取上游商品…</div>';
+          $('catalogPagination').innerHTML = '';
+          updateSelectionBar();
+          return;
+        }
+        if (!state.catalogList.length) {
+          box.innerHTML = '<div class="empty">' + (state.catalogMode === 'supplier' && !state.catalogSupplier ? '请先添加供应商' : '没有找到上游商品') + '</div>';
+          renderPagination();
+          updateSelectionBar();
+          return;
+        }
+        var groups = {};
+        state.catalogList.forEach(function (item, idx) {
+          item._idx = idx;
+          item._key = itemKey(item);
+          var info = catalogGroupInfo(item);
+          if (!groups[info.key]) groups[info.key] = { key: info.key, title: info.title, items: [] };
+          groups[info.key].items.push(item);
+        });
+        var keys = Object.keys(groups).sort(function (a, b) {
+          var na = parseInt(a.replace(/^gid:/, ''), 10);
+          var nb = parseInt(b.replace(/^gid:/, ''), 10);
+          if (!isNaN(na) && !isNaN(nb)) return na - nb;
+          return a.localeCompare(b);
+        });
+        var supplierName = '';
+        state.suppliers.forEach(function (s) { if (Number(s.id) === Number(state.catalogSupplier)) supplierName = s.name; });
+        var html = '';
+        keys.forEach(function (key) {
+          var g = groups[key];
+          var collapsed = !!state.collapsedCatalog[key];
+          var groupSelected = g.items.filter(function (item) { return !!state.catalogSelected[item._key]; }).length;
+          html += '<div class="group-card' + (collapsed ? ' is-collapsed' : '') + '" data-gkey="' + esc(key) + '">';
+          html += '<div class="group-head js-catalog-group-head" data-gkey="' + esc(key) + '">';
+          html += '<input type="checkbox" class="check js-catalog-group-check" data-gkey="' + esc(key) + '"' + (groupSelected === g.items.length ? ' checked' : '') + '>';
+          html += '<span class="group-arrow">▾</span>';
+          html += '<span class="group-title">' + esc(g.title) + '</span>';
+          html += '<span class="group-count">' + g.items.length + ' 个商品</span>';
+          html += '</div>';
+          html += '<div class="group-body table-wrap"><table class="table"><thead><tr>';
+          html += '<th style="width:34px;"></th><th>上游商品</th><th>供应商</th><th>上游价</th><th>代理价</th><th>类型</th><th>状态</th><th>操作</th>';
+          html += '</tr></thead><tbody>';
+          g.items.forEach(function (item) {
+            var sid = Number(item.supplier_id) || 0;
+            var agent = Number(item.agent) === 1;
+            var upPrice = '¥' + money(item.price) + (item.cycle ? '/' + esc(item.cycle) : '');
+            var agentPrice = item.agent_price !== '' && item.agent_price != null
+              ? '¥' + money(item.agent_price) + (item.cycle ? '/' + esc(item.cycle) : '')
+              : '—';
+            var sname = item.supplier_name || (item.supplier && item.supplier.name) || supplierName || '—';
+            var status;
+            if (agent) status = '<span class="badge badge-green">已添加</span>';
+            else if (sid > 0) status = '<span class="badge badge-blue">可添加</span>';
+            else status = '<span class="badge badge-orange">未配置供应商</span>';
+            var checked = !!state.catalogSelected[item._key];
+            html += '<tr>';
+            html += '<td><input type="checkbox" class="check js-catalog-row-check" data-key="' + esc(item._key) + '"' + (checked ? ' checked' : '') + '></td>';
+            html += '<td><span class="pid">#' + esc(itemUpstreamId(item)) + '</span><span class="pname">' + esc(item.name) + '</span></td>';
+            html += '<td>' + esc(sname) + '</td>';
+            html += '<td class="price-upstream">' + upPrice + '</td>';
+            html += '<td class="price-agent">' + agentPrice + '</td>';
+            html += '<td>' + esc(item.type || 'default') + '</td>';
+            html += '<td>' + status + '</td>';
+            html += '<td>';
+            if (agent) {
+              html += '<button type="button" class="btn sm" disabled>已添加</button>';
+            } else if (sid > 0) {
+              html += '<button type="button" class="btn sm primary js-add-catalog" data-idx="' + item._idx + '">添加</button>';
+            } else {
+              html += '<button type="button" class="btn sm" disabled>未配置供应商</button>';
+            }
+            html += '</td></tr>';
+          });
+          html += '</tbody></table></div></div>';
+        });
+        box.innerHTML = html;
+        box.querySelectorAll('.js-catalog-group-check').forEach(function (cb) {
+          var gkey = cb.getAttribute('data-gkey');
+          var g = groups[gkey];
+          var sel = g.items.filter(function (item) { return !!state.catalogSelected[item._key]; }).length;
+          cb.indeterminate = sel > 0 && sel < g.items.length;
+        });
+        renderPagination();
+        updateSelectionBar();
+      }
+
+      function renderPagination() {
+        var pag = $('catalogPagination');
+        var total = state.catalogCount;
+        var pages = Math.max(1, Math.ceil(total / state.catalogLimit));
+        if (state.catalogPage > pages) state.catalogPage = pages;
+        pag.innerHTML =
+          '<span>共 ' + total + ' 条，第 ' + state.catalogPage + ' / ' + pages + ' 页</span>' +
+          '<select id="catalogLimit">' +
+            [10, 20, 50, 100].map(function (n) { return '<option value="' + n + '"' + (n === state.catalogLimit ? ' selected' : '') + '>' + n + ' 条/页</option>'; }).join('') +
+          '</select>' +
+          '<button type="button" class="btn sm js-catalog-page" data-page="' + (state.catalogPage - 1) + '"' + (state.catalogPage <= 1 ? ' disabled' : '') + '>上一页</button>' +
+          '<button type="button" class="btn sm js-catalog-page" data-page="' + (state.catalogPage + 1) + '"' + (state.catalogPage >= pages ? ' disabled' : '') + '>下一页</button>';
+      }
+
+      function renderSuppliers() {
+        var box = $('supplierList');
+        $('supplierSummary').textContent = '共 ' + state.suppliers.length + ' 个供应商';
+        if (!state.suppliers.length) {
+          box.innerHTML = '<div class="empty">还没有供应商，点击右上角「添加供应商」配置上游信息。</div>';
+          return;
+        }
+        var typeMap = { default: '默认', whmcs: 'WHMCS', finance: '魔方财务' };
+        var html = '<div class="table-wrap"><table class="table"><thead><tr>';
+        html += '<th>ID</th><th>供应商</th><th>类型</th><th>接口地址</th><th>币种 / 汇率</th><th>已添加商品</th><th>主机数</th><th>操作</th>';
+        html += '</tr></thead><tbody>';
+        state.suppliers.forEach(function (s) {
+          html += '<tr>';
+          html += '<td>' + Number(s.id) + '</td>';
+          html += '<td><span class="pname">' + esc(s.name) + '</span></td>';
+          html += '<td>' + esc(typeMap[s.type] || s.type || '—') + '</td>';
+          html += '<td><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url) + '</a></td>';
+          html += '<td>' + esc(s.currency_code || 'CNY') + ' / ' + Number(s.rate || 1).toFixed(2) + '</td>';
+          html += '<td>' + Number(s.product_num || 0) + '</td>';
+          html += '<td>' + Number(s.host_num || 0) + '</td>';
+          html += '<td><div style="display:flex;gap:6px;flex-wrap:wrap;">';
+          html += '<button type="button" class="btn sm js-edit-supplier" data-id="' + Number(s.id) + '">编辑</button>';
+          html += '<button type="button" class="btn sm js-view-supplier" data-id="' + Number(s.id) + '">查看商品</button>';
+          html += '<button type="button" class="btn sm danger js-delete-supplier" data-id="' + Number(s.id) + '">删除</button>';
+          html += '</div></td></tr>';
+        });
+        html += '</tbody></table></div>';
+        box.innerHTML = html;
+      }
+
+      function openSupplierModal(supplier) {
+        $('supplierModalTitle').textContent = supplier ? '编辑供应商' : '添加供应商';
+        $('supId').value = supplier ? supplier.id : '';
+        $('supType').value = (supplier && supplier.type) || 'finance';
+        $('supName').value = (supplier && supplier.name) || '';
+        $('supUrl').value = (supplier && supplier.url) || '';
+        $('supUsername').value = (supplier && supplier.username) || '';
+        $('supToken').value = (supplier && supplier.token) || '';
+        $('supSecret').value = (supplier && supplier.secret) || '';
+        $('supRate').value = (supplier && supplier.rate) || '1.00000';
+        $('supAutoRate').value = String(supplier && Number(supplier.auto_update_rate) === 0 ? 0 : 1);
+        $('supContact').value = (supplier && supplier.contact) || '';
+        $('supNotes').value = (supplier && supplier.notes) || '';
+        showModal('supplierModal');
+      }
+
+      function saveSupplier() {
+        var id = Number($('supId').value) || 0;
+        var payload = {
+          type: $('supType').value,
+          name: $('supName').value.trim(),
+          url: $('supUrl').value.trim(),
+          username: $('supUsername').value.trim(),
+          token: $('supToken').value.trim(),
+          secret: $('supSecret').value,
+          rate: $('supRate').value.trim() || '1',
+          auto_update_rate: Number($('supAutoRate').value) ? 1 : 0,
+          contact: $('supContact').value.trim(),
+          notes: $('supNotes').value.trim()
+        };
+        if (!payload.name) { toast('请填写供应商名称', 'error'); return; }
+        if (!payload.url) { toast('请填写接口地址（含 http/https）', 'error'); return; }
+        if (!payload.username) { toast('请填写账号', 'error'); return; }
+        if (!payload.token) { toast('请填写 Token', 'error'); return; }
+        if (!payload.secret.trim()) { toast('请填写 Secret', 'error'); return; }
+        var btn = $('btnSaveSupplier');
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        var req = id
+          ? api('/supplier/' + id, { method: 'PUT', body: JSON.stringify(payload) })
+          : api('/supplier', { method: 'POST', body: JSON.stringify(payload) });
+        req.then(function () {
+          toast(id ? '供应商已保存' : '供应商已添加', 'success');
+          hideModal('supplierModal');
+          return loadSuppliers();
+        }).then(function () {
+          if (state.tab === 'catalog') loadCatalog();
+        }).catch(function (err) {
+          toast(err.message || '保存失败', 'error');
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '保存';
+        });
+      }
+
+      function fillGroupSelects(firstSelId, secondSelId, defaultFirstId) {
+        var firstSel = $(firstSelId);
+        var secondSel = $(secondSelId);
+        var html = '';
+        state.groupsFirst.forEach(function (g) {
+          html += '<option value="' + Number(g.id) + '">' + esc(g.name) + '</option>';
+        });
+        firstSel.innerHTML = html || '<option value="0">暂无一级分组</option>';
+        var firstId = Number(defaultFirstId) || 0;
+        if (!firstId) {
+          for (var i = 0; i < state.groupsFirst.length; i++) {
+            var gid = Number(state.groupsFirst[i].id);
+            if (state.groupsSecond.some(function (s) { return Number(s.parent_id) === gid; })) {
+              firstId = gid;
+              break;
+            }
+          }
+        }
+        if (!firstId && state.groupsFirst.length) firstId = Number(state.groupsFirst[0].id);
+        firstSel.value = String(firstId);
+        fillSecondGroupSelect(firstSelId, secondSelId, firstId);
+      }
+
+      function fillSecondGroupSelect(firstSelId, secondSelId, firstId) {
+        var secondSel = $(secondSelId);
+        var list = state.groupsSecond.filter(function (s) { return Number(s.parent_id) === Number(firstId); });
+        var html = '';
+        list.forEach(function (g) {
+          html += '<option value="' + Number(g.id) + '">' + esc(g.name) + '</option>';
+        });
+        secondSel.innerHTML = html || '<option value="0">该一级分组下没有二级分组</option>';
+        if (list.length) secondSel.value = String(list[0].id);
+      }
+
+      function addPricePreview() {
+        if (!state.addTarget) return;
+        var target = state.addTarget;
+        var upPrice = Number(target.price) || 0;
+        var agentPrice = target.agent_price !== '' && target.agent_price != null ? Number(target.agent_price) : upPrice;
+        var pType = Number($('addProfitType').value) ? 1 : 0;
+        var pValue = Number($('addProfitPercent').value) || 0;
+        var local = pType === 1 ? agentPrice + pValue : agentPrice * (1 + pValue / 100);
+        var cycle = target.cycle ? ('/' + target.cycle) : '';
+        $('addPricePreview').innerHTML =
+          '<span>上游价：<b>¥' + money(upPrice) + esc(cycle) + '</b></span>' +
+          '<span>代理价：<b>¥' + money(agentPrice) + esc(cycle) + '</b></span>' +
+          '<span>预计售价：<b>¥' + money(Math.max(0, local)) + esc(cycle) + '</b></span>';
+      }
+
+      function openAddModal(item) {
+        if (!item) return;
+        var sid = Number(item.supplier_id) || 0;
+        if (!sid) { toast('该商品所属供应商还没配置，请先添加供应商', 'error'); return; }
+        state.addTarget = item;
+        $('addName').value = item.name || '';
+        fillGroupSelects('addFirstId', 'addSecondId', 0);
+        $('addDescription').value = decodeHtml(item.description || '');
+        $('addProfitType').value = '0';
+        $('addProfitPercent').value = '20';
+        $('addRenewType').value = '0';
+        $('addRenewPercent').value = '20';
+        $('addUpgradeType').value = '0';
+        $('addUpgradePercent').value = '20';
+        $('addAutoSetup').value = '1';
+        $('addCertification').value = '0';
+        $('addDescPreview').hidden = true;
+        $('addDescPreview').innerHTML = '';
+        $('btnDescPreview').textContent = '预览 HTML';
+        addPricePreview();
+        showModal('productModal');
+      }
+
+      function parseDescriptionLines(raw) {
+        var decoder = document.createElement('textarea');
+        var decoded = String(raw || '');
+        for (var d = 0; d < 2; d++) {
+          decoder.innerHTML = decoded;
+          decoded = decoder.value;
+        }
+        var temp = document.createElement('div');
+        temp.innerHTML = decoded
+          .replace(/<!--[\s\S]*?-->/g, '')
+          .replace(/<br\s*\/?>/gi, '\n')
+          .replace(/<\/br>/gi, '\n')
+          .replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n')
+          .replace(/<li[^>]*>/gi, '')
+          .replace(/<\/td>/gi, ' ');
+        var text = temp.textContent || '';
+        return text.split('\n').map(function (line) {
+          return line.replace(/\s+/g, ' ').trim();
+        }).filter(Boolean);
+      }
+
+      function buildDescriptionTemplate(raw) {
+        var colors = [
+          { bg: '#f0f9eb', border: '#e1f3d8', color: '#67c23a' },
+          { bg: '#fef0f0', border: '#fde2e2', color: '#f56c6c' },
+          { bg: '#ecf5ff', border: '#d9ecff', color: '#1677FF' },
+          { bg: '#fdf6ec', border: '#faecd8', color: '#e6a23c' },
+          { bg: '#f3ecff', border: '#e2d4ff', color: '#7a4dd6' }
+        ];
+        var lines = parseDescriptionLines(raw);
+        if (!lines.length) return '';
+        var body = lines.map(function (line, index) {
+          var c = colors[index % colors.length];
+          var pos = line.search(/[:：]/);
+          var content = pos > 0
+            ? '<b>' + esc(line.slice(0, pos)) + '：</b>' + esc(line.slice(pos + 1).trim())
+            : esc(line);
+          return '<p style="background:' + c.bg + ';border:1px solid ' + c.border + ';color:' + c.color + ';font-size:12px;padding:5px 10px;border-radius:4px;margin:0 0 6px;line-height:1.6;">' + content + '</p>';
+        }).join('');
+        return '<div style="padding:10px 14px 6px;">' + body + '</div>';
+      }
+
+      function applyDescriptionTemplate() {
+        var ta = $('addDescription');
+        if (!ta.value.trim() && state.addTarget) {
+          ta.value = decodeHtml(state.addTarget.description || '');
+        }
+        if (!ta.value.trim()) {
+          toast('请先填写或保留商品描述', 'error');
+          return;
+        }
+        if (!window.confirm('会把描述整理成「每行一条规格」并套用彩色样式（原 HTML 结构会被重排），确定？')) return;
+        var html = buildDescriptionTemplate(ta.value);
+        if (!html) {
+          toast('没有可整理的描述内容', 'error');
+          return;
+        }
+        ta.value = html;
+        $('addDescPreview').innerHTML = html;
+        $('addDescPreview').hidden = false;
+        $('btnDescPreview').textContent = '隐藏预览';
+      }
+
+      function toggleDescriptionPreview() {
+        var preview = $('addDescPreview');
+        var ta = $('addDescription');
+        if (preview.hidden) {
+          if (!ta.value.trim() && state.addTarget) {
+            ta.value = decodeHtml(state.addTarget.description || '');
+          }
+          preview.innerHTML = ta.value;
+          preview.hidden = false;
+          $('btnDescPreview').textContent = '隐藏预览';
+        } else {
+          preview.hidden = true;
+          $('btnDescPreview').textContent = '预览 HTML';
+        }
+      }
+
+      function saveProduct() {
+        var target = state.addTarget;
+        if (!target) return;
+        var name = $('addName').value.trim();
+        var secondId = Number($('addSecondId').value) || 0;
+        if (!name) { toast('请填写商品名称', 'error'); return; }
+        if (!secondId) { toast('请选择二级分组（商品必须挂在二级分组下）', 'error'); return; }
+        var payload = {
+          supplier_id: Number(target.supplier_id) || 0,
+          upstream_product_id: itemUpstreamId(target),
+          name: name,
+          product_group_id: secondId,
+          description: $('addDescription').value,
+          profit_type: Number($('addProfitType').value) ? 1 : 0,
+          profit_percent: $('addProfitPercent').value || '0',
+          renew_profit_type: Number($('addRenewType').value) ? 1 : 0,
+          renew_profit_percent: $('addRenewPercent').value || '0',
+          upgrade_profit_type: Number($('addUpgradeType').value) ? 1 : 0,
+          upgrade_profit_percent: $('addUpgradePercent').value || '0',
+          auto_setup: Number($('addAutoSetup').value) ? 1 : 0,
+          certification: Number($('addCertification').value) ? 1 : 0
+        };
+        var btn = $('btnSaveProduct');
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        api('/upstream/product', { method: 'POST', body: JSON.stringify(payload) }).then(function (res) {
+          var data = res.data || {};
+          toast('已添加，售价 ¥' + money(data.price || 0), 'success');
+          hideModal('productModal');
+          state.addTarget = null;
+          return Promise.all([loadSuppliers(), loadCatalog()]);
+        }).catch(function (err) {
+          toast(err.message || '添加失败', 'error');
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '保存';
+        });
+      }
+
+      function openBatchAddModal() {
+        var items = selectedItems().filter(function (item) {
+          return Number(item.agent) !== 1 && Number(item.supplier_id) > 0;
+        });
+        if (!items.length) {
+          toast('请先勾选未添加的上游商品', 'error');
+          return;
+        }
+        state.batchAddTargets = items;
+        $('batchAddSummary').innerHTML = '<span>已选 <b>' + items.length + '</b> 个商品</span><span class="muted">将使用同一分组和利润设置批量添加</span>';
+        fillGroupSelects('batchFirstId', 'batchSecondId', 0);
+        $('batchAutoSetup').value = '1';
+        $('batchCertification').value = '0';
+        $('batchProfitType').value = '0';
+        $('batchProfitPercent').value = '20';
+        $('batchRenewType').value = '0';
+        $('batchRenewPercent').value = '20';
+        $('batchUpgradeType').value = '0';
+        $('batchUpgradePercent').value = '20';
+        showModal('batchAddModal');
+      }
+
+      function saveBatchAdd() {
+        var items = state.batchAddTargets || [];
+        if (!items.length) return;
+        var secondId = Number($('batchSecondId').value) || 0;
+        if (!secondId) { toast('请选择二级分组（商品必须挂在二级分组下）', 'error'); return; }
+        var payload = {
+          items: items.map(function (item) {
+            return {
+              supplier_id: Number(item.supplier_id) || 0,
+              upstream_product_id: itemUpstreamId(item),
+              name: item.name || ''
+            };
+          }),
+          product_group_id: secondId,
+          profit_type: Number($('batchProfitType').value) ? 1 : 0,
+          profit_percent: $('batchProfitPercent').value || '0',
+          renew_profit_type: Number($('batchRenewType').value) ? 1 : 0,
+          renew_profit_percent: $('batchRenewPercent').value || '0',
+          upgrade_profit_type: Number($('batchUpgradeType').value) ? 1 : 0,
+          upgrade_profit_percent: $('batchUpgradePercent').value || '0',
+          auto_setup: Number($('batchAutoSetup').value) ? 1 : 0,
+          certification: Number($('batchCertification').value) ? 1 : 0
+        };
+        var btn = $('btnSaveBatchAdd');
+        btn.disabled = true;
+        btn.textContent = '添加中…';
+        api('/upstream/product/batch_add', { method: 'POST', body: JSON.stringify(payload) }).then(function (res) {
+          var data = res.data || {};
+          var added = data.added || [];
+          var failed = data.failed || [];
+          toast(res.msg || ('已添加 ' + added.length + ' 个商品'), 'success');
+          if (failed.length) {
+            var first = failed[0];
+            toast((res.msg || '') + '：' + (first.name || '') + ' ' + (first.msg || ''), 'error');
+          }
+          hideModal('batchAddModal');
+          return Promise.all([loadSuppliers(), loadCatalog()]);
+        }).catch(function (err) {
+          toast(err.message || '批量添加失败', 'error');
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '一键添加';
+        });
+      }
+
+      function optimizeDescription() {
+        var ids = selectedAddedIds();
+        if (!ids.length) { toast('请先勾选已添加的商品', 'error'); return; }
+        if (!window.confirm('确定把选中的 ' + ids.length + ' 个已添加商品套用控制台专属描述模板吗？')) return;
+        var btn = $('btnCatalogOptimize');
+        btn.disabled = true;
+        btn.textContent = '优化中…';
+        api('/upstream/product/batch_description', {
+          method: 'POST',
+          body: JSON.stringify({ ids: ids })
+        }).then(function (res) {
+          var data = res.data || {};
+          toast('已优化 ' + (data.updated || 0) + ' 个商品描述', 'success');
+          return loadCatalog();
+        }).catch(function (err) {
+          toast(err.message || '优化失败', 'error');
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '一键优化描述';
+          updateSelectionBar();
+        });
+      }
+
+      function openMarkupModal() {
+        var ids = selectedAddedIds();
+        if (!ids.length) { toast('请先勾选已添加的商品', 'error'); return; }
+        state.markupIds = ids;
+        $('markupSelectedCount').textContent = ids.length + ' 个';
+        $('markupType').value = '0';
+        $('markupValue').value = '20';
+        updateMarkupHint();
+        showModal('markupModal');
+      }
+
+      function updateMarkupHint() {
+        var type = Number($('markupType').value) ? 1 : 0;
+        $('markupHint').textContent = type === 1
+          ? '售价 = 代理价 + 固定金额，同时应用到购买、续费、升级利润。'
+          : '售价 = 代理价 × (1 + 百分比/100)，同时应用到购买、续费、升级利润。';
+      }
+
+      function applyMarkup() {
+        var ids = state.markupIds || [];
+        if (!ids.length) return;
+        var value = Number($('markupValue').value);
+        if (!isFinite(value) || value < 0) { toast('请输入正确的加价数值', 'error'); return; }
+        var btn = $('btnApplyMarkup');
+        btn.disabled = true;
+        btn.textContent = '应用中…';
+        api('/upstream/product/batch_markup', {
+          method: 'POST',
+          body: JSON.stringify({
+            ids: ids,
+            profit_type: Number($('markupType').value) ? 1 : 0,
+            profit_percent: value
+          })
+        }).then(function (res) {
+          var data = res.data || {};
+          toast('已为 ' + (data.updated || 0) + ' 个商品设置加价价格', 'success');
+          hideModal('markupModal');
+          return loadCatalog();
+        }).catch(function (err) {
+          toast(err.message || '设置失败', 'error');
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '应用加价';
+        });
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.tab').forEach(function (btn) {
+          btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+        });
+        document.querySelectorAll('[data-close]').forEach(function (btn) {
+          btn.addEventListener('click', function () { hideModal(btn.getAttribute('data-close')); });
+        });
+        document.querySelectorAll('.modal-mask').forEach(function (mask) {
+          mask.addEventListener('click', function (e) {
+            if (e.target === mask) mask.hidden = true;
+          });
+        });
+
+        $('selectAllCatalog').addEventListener('change', function () {
+          var checked = this.checked;
+          state.catalogList.forEach(function (item) {
+            if (checked) state.catalogSelected[item._key] = item;
+            else delete state.catalogSelected[item._key];
+          });
+          renderCatalog();
+        });
+        $('btnBatchAdd').addEventListener('click', openBatchAddModal);
+        $('btnCatalogOptimize').addEventListener('click', optimizeDescription);
+        $('btnCatalogMarkup').addEventListener('click', openMarkupModal);
+        $('btnApplyMarkup').addEventListener('click', applyMarkup);
+        $('markupType').addEventListener('change', updateMarkupHint);
+        $('btnSaveBatchAdd').addEventListener('click', saveBatchAdd);
+
+        $('catalogMode').addEventListener('change', function () {
+          state.catalogMode = this.value;
+          state.catalogPage = 1;
+          state.catalogSelected = {};
+          renderCatalogControls();
+          loadCatalog();
+        });
+        $('catalogSupplier').addEventListener('change', function () {
+          state.catalogSupplier = Number(this.value) || 0;
+          state.catalogPage = 1;
+          state.catalogSelected = {};
+          loadCatalog();
+        });
+        $('btnCatalogSearch').addEventListener('click', function () {
+          state.catalogKeywords = $('catalogKeywords').value;
+          state.catalogPage = 1;
+          state.catalogSelected = {};
+          loadCatalog();
+        });
+        $('catalogKeywords').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            state.catalogKeywords = this.value;
+            state.catalogPage = 1;
+            state.catalogSelected = {};
+            loadCatalog();
+          }
+        });
+        $('btnCatalogRefresh').addEventListener('click', function () { loadCatalog(); });
+
+        $('catalogList').addEventListener('click', function (e) {
+          var head = e.target.closest ? e.target.closest('.js-catalog-group-head') : null;
+          if (head && !e.target.classList.contains('js-catalog-group-check')) {
+            var gkey = head.getAttribute('data-gkey');
+            state.collapsedCatalog[gkey] = !state.collapsedCatalog[gkey];
+            renderCatalog();
+            return;
+          }
+          var addBtn = e.target.closest ? e.target.closest('.js-add-catalog') : null;
+          if (addBtn) {
+            var idx = Number(addBtn.getAttribute('data-idx'));
+            openAddModal(state.catalogList[idx]);
+          }
+        });
+        $('catalogList').addEventListener('change', function (e) {
+          if (e.target.classList.contains('js-catalog-row-check')) {
+            var key = e.target.getAttribute('data-key');
+            var item = null;
+            for (var i = 0; i < state.catalogList.length; i++) {
+              if (state.catalogList[i]._key === key) { item = state.catalogList[i]; break; }
+            }
+            if (!item) return;
+            if (e.target.checked) state.catalogSelected[key] = item;
+            else delete state.catalogSelected[key];
+            renderCatalog();
+          } else if (e.target.classList.contains('js-catalog-group-check')) {
+            var gkey = e.target.getAttribute('data-gkey');
+            var checked = e.target.checked;
+            state.catalogList.forEach(function (item) {
+              if (catalogGroupInfo(item).key === gkey) {
+                if (checked) state.catalogSelected[item._key] = item;
+                else delete state.catalogSelected[item._key];
+              }
+            });
+            renderCatalog();
+          }
+        });
+        $('catalogPagination').addEventListener('click', function (e) {
+          var btn = e.target.closest ? e.target.closest('.js-catalog-page') : null;
+          if (!btn || btn.disabled) return;
+          state.catalogPage = Number(btn.getAttribute('data-page')) || 1;
+          loadCatalog();
+        });
+        $('catalogPagination').addEventListener('change', function (e) {
+          if (e.target.id === 'catalogLimit') {
+            state.catalogLimit = Number(e.target.value) || 20;
+            state.catalogPage = 1;
+            loadCatalog();
+          }
+        });
+
+        $('btnRefreshSuppliers').addEventListener('click', loadSuppliers);
+        $('btnAddSupplier').addEventListener('click', function () { openSupplierModal(null); });
+        $('btnSaveSupplier').addEventListener('click', saveSupplier);
+        $('supplierList').addEventListener('click', function (e) {
+          var editBtn = e.target.closest ? e.target.closest('.js-edit-supplier') : null;
+          if (editBtn) {
+            var id = Number(editBtn.getAttribute('data-id'));
+            api('/supplier/' + id).then(function (res) {
+              openSupplierModal((res.data && res.data.supplier) || null);
+            }).catch(function (err) { toast(err.message || '加载供应商失败', 'error'); });
+            return;
+          }
+          var viewBtn = e.target.closest ? e.target.closest('.js-view-supplier') : null;
+          if (viewBtn) {
+            state.catalogMode = 'supplier';
+            state.catalogSupplier = Number(viewBtn.getAttribute('data-id'));
+            state.catalogKeywords = '';
+            state.catalogPage = 1;
+            state.catalogSelected = {};
+            renderCatalogControls();
+            switchTab('catalog');
+            loadCatalog();
+            return;
+          }
+          var delBtn = e.target.closest ? e.target.closest('.js-delete-supplier') : null;
+          if (delBtn) {
+            var sid = Number(delBtn.getAttribute('data-id'));
+            if (!window.confirm('删除供应商后，其下已添加的商品将失去同步来源，确定删除？')) return;
+            api('/supplier/' + sid, { method: 'DELETE' }).then(function () {
+              toast('已删除', 'success');
+              return loadSuppliers();
+            }).then(function () {
+              if (state.tab === 'catalog') loadCatalog();
+            }).catch(function (err) { toast(err.message || '删除失败', 'error'); });
+          }
+        });
+
+        $('addFirstId').addEventListener('change', function () {
+          fillSecondGroupSelect('addFirstId', 'addSecondId', Number(this.value) || 0);
+        });
+        $('batchFirstId').addEventListener('change', function () {
+          fillSecondGroupSelect('batchFirstId', 'batchSecondId', Number(this.value) || 0);
+        });
+        $('addProfitType').addEventListener('change', addPricePreview);
+        $('addProfitPercent').addEventListener('input', addPricePreview);
+        $('btnDescTemplate').addEventListener('click', applyDescriptionTemplate);
+        $('btnDescPreview').addEventListener('click', toggleDescriptionPreview);
+        $('addDescription').addEventListener('input', function () {
+          if (!$('addDescPreview').hidden) $('addDescPreview').innerHTML = this.value;
+        });
+        $('btnSaveProduct').addEventListener('click', saveProduct);
+      }
+
+      bindEvents();
+
+      fetch('bootstrap.php?format=json', { cache: 'no-store' })
+        .then(function (res) { return res.json(); })
+        .then(function (cfg) {
+          if (!cfg || !cfg.ok) throw new Error('系统未安装或配置读取失败');
+          apiBase = cfg.apiBase;
+          return Promise.all([loadGroups(), loadSuppliers()]);
+        })
+        .then(function () {
+          renderCatalogControls();
+          return loadCatalog();
+        })
+        .catch(function (err) {
+          $('catalogList').innerHTML = '<div class="empty">' + esc(err.message || '初始化失败') + '</div>';
+        });
+    })();
+  </script>
+</body>
+</html>

@@ -2285,6 +2285,310 @@ function fb_upstream_http($url, $method = 'GET', $data = [], $timeout = 30, $hea
     return [$body, $status, $error];
 }
 
+function fb_upstream_money($value)
+{
+    return number_format(max(0, (float) $value), 2, '.', '');
+}
+
+function fb_upstream_cycle_label($product)
+{
+    $cycle = trim((string) ($product['cycle'] ?? ''));
+    if ($cycle !== '') {
+        return $cycle;
+    }
+    $zh = trim((string) ($product['billingcycle_zh'] ?? ''));
+    if ($zh !== '') {
+        return $zh;
+    }
+    $key = strtolower(trim((string) ($product['billingcycle'] ?? '')));
+    $map = [
+        'free' => '免费',
+        'ontrial' => '试用',
+        'onetime' => '一次性',
+        'hour' => '小时',
+        'hourly' => '小时',
+        'day' => '天',
+        'daily' => '天',
+        'monthly' => '月',
+        'quarterly' => '季',
+        'semiannually' => '半年',
+        'annually' => '年',
+        'biennially' => '两年',
+        'triennially' => '三年',
+    ];
+    return $map[$key] ?? $key;
+}
+
+function fb_upstream_plain_secret($value)
+{
+    $raw = (string) $value;
+    if ($raw === '') {
+        return '';
+    }
+    $decoded = fb_aes_decode($raw);
+    return $decoded === false ? $raw : $decoded;
+}
+
+function fb_upstream_login_headers($supplier)
+{
+    $url = rtrim(trim((string) ($supplier['url'] ?? '')), '/');
+    if ($url === '') {
+        return ['headers' => [], 'error' => '供应商接口地址为空'];
+    }
+    $type = (string) ($supplier['type'] ?? 'default');
+    $username = trim((string) ($supplier['username'] ?? ''));
+    $password = fb_upstream_plain_secret($supplier['token'] ?? '');
+    if ($username === '' || $password === '') {
+        return ['headers' => [], 'error' => '供应商账号或 Token 为空'];
+    }
+    if ($type === 'whmcs') {
+        return ['headers' => ['Email: ' . $username, 'Password: ' . $password], 'error' => ''];
+    }
+    if ($type === 'finance') {
+        $target = $url . '/zjmf_api_login';
+        list($body, $status, $error) = fb_upstream_http($target, 'POST', [
+            'username' => $username,
+            'password' => $password,
+        ], 20);
+        $jwtKey = 'jwt';
+    } else {
+        $target = $url . '/api/v1/auth';
+        list($body, $status, $error) = fb_upstream_http($target, 'POST', [
+            'username' => $username,
+            'password' => $password,
+        ], 20);
+        $jwtKey = 'data';
+    }
+    if ($status !== 200 || !is_string($body) || $body === '') {
+        return ['headers' => [], 'error' => '上游接口鉴权失败' . ($error !== '' ? '：' . $error : '')];
+    }
+    $json = json_decode($body, true);
+    if (!is_array($json)) {
+        return ['headers' => [], 'error' => '上游鉴权返回格式异常'];
+    }
+    if ($jwtKey === 'data') {
+        $jwt = (string) ($json['data']['jwt'] ?? '');
+    } else {
+        $jwt = (string) ($json['jwt'] ?? '');
+    }
+    if ($jwt === '') {
+        $msg = trim((string) ($json['msg'] ?? ''));
+        return ['headers' => [], 'error' => '上游接口鉴权失败' . ($msg !== '' ? '：' . $msg : '')];
+    }
+    return ['headers' => ['Authorization: Bearer ' . $jwt], 'error' => ''];
+}
+
+function fb_upstream_http_multi($requests, $timeout = 15)
+{
+    if (!function_exists('curl_multi_init')) {
+        $out = [];
+        foreach ($requests as $key => $req) {
+            $method = strtoupper((string) ($req['method'] ?? 'GET'));
+            $data = $req['data'] ?? [];
+            $headers = $req['headers'] ?? [];
+            $out[$key] = fb_upstream_http((string) ($req['url'] ?? ''), $method, $data, $timeout, $headers);
+        }
+        return $out;
+    }
+    $mh = curl_multi_init();
+    $handles = [];
+    foreach ($requests as $key => $req) {
+        $url = (string) ($req['url'] ?? '');
+        $method = strtoupper((string) ($req['method'] ?? 'GET'));
+        $data = $req['data'] ?? [];
+        if ($method === 'GET' && !empty($data)) {
+            $url .= (strpos($url, '?') === false ? '?' : '&') . http_build_query($data);
+        }
+        $ch = curl_init($url);
+        $opts = [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 5,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_USERAGENT => 'Fubiyun-Console/1.0',
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_SSL_VERIFYHOST => 0,
+        ];
+        if ($method === 'POST') {
+            $opts[CURLOPT_POST] = true;
+            $opts[CURLOPT_POSTFIELDS] = is_array($data) ? http_build_query($data) : $data;
+        }
+        if (!empty($req['headers'])) {
+            $opts[CURLOPT_HTTPHEADER] = $req['headers'];
+        }
+        curl_setopt_array($ch, $opts);
+        curl_multi_add_handle($mh, $ch);
+        $handles[$key] = $ch;
+    }
+    do {
+        $mrc = curl_multi_exec($mh, $active);
+        if ($active) {
+            curl_multi_select($mh, 1.0);
+        }
+    } while ($active && $mrc === CURLM_OK);
+    $out = [];
+    foreach ($handles as $key => $ch) {
+        $body = curl_multi_getcontent($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        $out[$key] = [$body, $status, $error];
+        curl_multi_remove_handle($mh, $ch);
+        curl_close($ch);
+    }
+    curl_multi_close($mh);
+    return $out;
+}
+
+function fb_upstream_agent_price_map($supplier, $items)
+{
+    $ids = [];
+    foreach ($items as $item) {
+        $id = (int) ($item['id'] ?? ($item['upstream_product_id'] ?? 0));
+        if ($id > 0) {
+            $ids[$id] = true;
+        }
+    }
+    if (!$ids) {
+        return [];
+    }
+    $login = fb_upstream_login_headers($supplier);
+    if (!empty($login['error'])) {
+        return [];
+    }
+    $url = rtrim(trim((string) ($supplier['url'] ?? '')), '/');
+    $type = (string) ($supplier['type'] ?? 'default');
+    $requests = [];
+    foreach (array_keys($ids) as $id) {
+        if ($type === 'whmcs') {
+            $requests[$id] = [
+                'url' => $url . '/modules/addons/idcsmart_reseller/logic/index.php?action=product_detail',
+                'method' => 'POST',
+                'data' => ['productid' => $id],
+                'headers' => $login['headers'],
+            ];
+        } else {
+            $prefix = $type === 'finance' ? '/api/product/' : '/api/v1/product/';
+            $requests[$id] = [
+                'url' => $url . $prefix . $id,
+                'method' => 'GET',
+                'data' => ['mode' => '', 'price_basis' => 'agent', 'self_defined_field_sync_all' => 1],
+                'headers' => $login['headers'],
+            ];
+        }
+    }
+    $responses = fb_upstream_http_multi($requests, 15);
+    $out = [];
+    foreach ($responses as $id => $resp) {
+        list($body, $status, $error) = $resp;
+        if ($status !== 200 || !is_string($body) || $body === '') {
+            continue;
+        }
+        $json = json_decode($body, true);
+        if (!is_array($json)) {
+            continue;
+        }
+        $product = $json['data']['product'] ?? null;
+        if (!is_array($product) && $type === 'whmcs') {
+            $product = $json['data'] ?? null;
+        }
+        if (!is_array($product) || !isset($product['price']) || !is_numeric($product['price'])) {
+            continue;
+        }
+        $out[(int) $id] = (string) $product['price'];
+    }
+    return $out;
+}
+
+function fb_upstream_fetch_detail($supplier, $upstreamId, $useAuth = true)
+{
+    $url = rtrim(trim((string) ($supplier['url'] ?? '')), '/');
+    if ($url === '') {
+        return ['product' => [], 'error' => '供应商接口地址为空'];
+    }
+    $type = (string) ($supplier['type'] ?? 'default');
+    $headers = [];
+    if ($useAuth) {
+        $login = fb_upstream_login_headers($supplier);
+        if (!empty($login['error'])) {
+            return ['product' => [], 'error' => $login['error']];
+        }
+        $headers = $login['headers'];
+    }
+    if ($type === 'whmcs') {
+        $target = $url . '/modules/addons/idcsmart_reseller/logic/index.php?action=product_detail';
+        list($body, $status, $error) = fb_upstream_http($target, 'POST', ['productid' => (int) $upstreamId], 30, $headers);
+    } else {
+        $prefix = $type === 'finance' ? '/api/product/' : '/api/v1/product/';
+        $target = $url . $prefix . (int) $upstreamId;
+        list($body, $status, $error) = fb_upstream_http($target, 'GET', [
+            'mode' => '',
+            'price_basis' => 'agent',
+            'self_defined_field_sync_all' => 1,
+        ], 30, $headers);
+    }
+    if ($status !== 200 || !is_string($body) || $body === '') {
+        return ['product' => [], 'error' => '拉取上游商品详情失败' . ($error !== '' ? '：' . $error : '')];
+    }
+    $json = json_decode($body, true);
+    if (!is_array($json)) {
+        return ['product' => [], 'error' => '上游商品详情返回格式异常'];
+    }
+    $product = $json['data']['product'] ?? null;
+    if (!is_array($product) && $type === 'whmcs') {
+        $product = $json['data'] ?? null;
+    }
+    if (!is_array($product) || !$product) {
+        $msg = trim((string) ($json['msg'] ?? ''));
+        return ['product' => [], 'error' => '获取上游商品详情失败' . ($msg !== '' ? '：' . $msg : '')];
+    }
+    return ['product' => $product, 'error' => ''];
+}
+
+function fb_upstream_fetch_module($supplier, $upstreamId, $product = [])
+{
+    $url = rtrim(trim((string) ($supplier['url'] ?? '')), '/');
+    $type = (string) ($supplier['type'] ?? 'default');
+    $module = '';
+    if ($type !== 'whmcs' && $url !== '') {
+        $prefix = $type === 'finance' ? '/api/product/' : '/api/v1/product/';
+        $target = $url . $prefix . (int) $upstreamId . '/resource';
+        list($body, $status, $error) = fb_upstream_http($target, 'GET', ['sync' => 0]);
+        if (is_string($body) && $body !== '') {
+            $json = json_decode($body, true);
+            if (is_array($json)) {
+                $module = trim((string) ($json['data']['module'] ?? ''));
+            }
+        }
+    }
+    if ($module === '' && is_array($product)) {
+        $module = trim((string) ($product['module'] ?? ''));
+    }
+    if (!preg_match('/^[a-z][a-z0-9_]*$/', $module)) {
+        return '';
+    }
+    return $module;
+}
+
+function fb_upstream_local_map($supplierId = 0)
+{
+    $sql = 'SELECT u.`supplier_id`,u.`upstream_product_id`,u.`product_id`,p.`price`,p.`cycle`,p.`hidden`
+            FROM `idcsmart_upstream_product` u
+            LEFT JOIN `idcsmart_product` p ON p.`id`=u.`product_id`';
+    $bind = [];
+    if ($supplierId > 0) {
+        $sql .= ' WHERE u.`supplier_id`=?';
+        $bind[] = $supplierId;
+    }
+    $rows = fb_all($sql, $bind);
+    $map = [];
+    foreach ($rows as $row) {
+        $key = (int) $row['supplier_id'] . ':' . (int) $row['upstream_product_id'];
+        $map[$key] = $row;
+    }
+    return $map;
+}
+
 function fb_supplier_products($supplierId, $params)
 {
     $supplier = fb_one('SELECT * FROM `idcsmart_supplier` WHERE `id`=? LIMIT 1', [$supplierId]);
@@ -2337,25 +2641,31 @@ function fb_supplier_products($supplierId, $params)
     if ($limit > 200) {
         $limit = 200;
     }
-    $agentIds = [];
-    $agentRows = fb_all('SELECT `upstream_product_id` FROM `idcsmart_upstream_product` WHERE `supplier_id`=?', [$supplierId]);
-    foreach ($agentRows as $agentRow) {
-        $agentIds[(int) $agentRow['upstream_product_id']] = true;
-    }
+    $localMap = fb_upstream_local_map($supplierId);
     $offset = ($page - 1) * $limit;
     $sliced = array_slice($list, $offset, $limit);
+    $agentPrices = fb_upstream_agent_price_map($supplier, $sliced);
     $out = [];
     foreach ($sliced as $item) {
         if (!is_array($item)) {
             continue;
         }
         $item['id'] = (int) ($item['id'] ?? 0);
+        $item['gid'] = (int) ($item['gid'] ?? 0);
         $item['name'] = (string) ($item['name'] ?? '');
         $item['description'] = (string) ($item['description'] ?? '');
         $item['price'] = isset($item['price']) ? (string) $item['price'] : '0.00';
         $item['cycle'] = (string) ($item['cycle'] ?? ($item['billingcycle_zh'] ?? ''));
         $item['type'] = (string) ($item['type'] ?? 'default');
-        $item['agent'] = isset($agentIds[$item['id']]) ? 1 : 0;
+        $item['supplier_id'] = $supplierId;
+        $item['supplier_name'] = (string) ($supplier['name'] ?? '');
+        $local = $localMap[$supplierId . ':' . $item['id']] ?? null;
+        $item['agent'] = $local ? 1 : 0;
+        $item['local_product_id'] = $local ? (int) $local['product_id'] : 0;
+        $item['local_price'] = $local ? (string) $local['price'] : '';
+        $item['local_cycle'] = $local ? (string) $local['cycle'] : '';
+        $item['local_hidden'] = $local ? (int) $local['hidden'] : 0;
+        $item['agent_price'] = isset($agentPrices[$item['id']]) ? (string) $agentPrices[$item['id']] : '';
         $out[] = $item;
     }
     return ['list' => $out, 'count' => $total];
@@ -2385,14 +2695,31 @@ function fb_recommend_products($params)
     }
     $suppliers = fb_all('SELECT `id`,`type`,`name`,`url`,`username`,`token`,`secret` FROM `idcsmart_supplier`');
     $supplierByUrl = [];
+    $supplierById = [];
     foreach ($suppliers as $sup) {
         $key = str_replace(['https://', 'http://'], '', trim((string) ($sup['url'] ?? ''), '/'));
         $supplierByUrl[$key] = $sup;
+        $supplierById[(int) $sup['id']] = $sup;
     }
-    $upstreamRows = fb_all('SELECT `supplier_id`,`upstream_product_id` FROM `idcsmart_upstream_product`');
-    $agentMap = [];
-    foreach ($upstreamRows as $row) {
-        $agentMap[(int) $row['supplier_id'] . ':' . (int) $row['upstream_product_id']] = true;
+    $localMap = fb_upstream_local_map();
+    $itemsBySupplier = [];
+    foreach ($list as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $itemUrl = str_replace(['https://', 'http://'], '', trim((string) ($item['url'] ?? ''), '/'));
+        $supplier = $supplierByUrl[$itemUrl] ?? null;
+        $supplierId = $supplier ? (int) $supplier['id'] : 0;
+        $upstreamId = (int) ($item['upstream_product_id'] ?? 0);
+        if ($supplierId > 0 && $upstreamId > 0) {
+            $itemsBySupplier[$supplierId][] = ['id' => $upstreamId];
+        }
+    }
+    $agentPriceMaps = [];
+    foreach ($itemsBySupplier as $sid => $items) {
+        if (isset($supplierById[$sid])) {
+            $agentPriceMaps[$sid] = fb_upstream_agent_price_map($supplierById[$sid], $items);
+        }
     }
     $out = [];
     foreach ($list as $item) {
@@ -2409,7 +2736,14 @@ function fb_recommend_products($params)
             'username' => (string) $supplier['username'],
         ] : new \stdClass();
         $item['supplier_id'] = $supplierId;
-        $item['agent'] = ($supplierId > 0 && isset($agentMap[$supplierId . ':' . $upstreamId])) ? 1 : 0;
+        $local = $supplierId > 0 ? ($localMap[$supplierId . ':' . $upstreamId] ?? null) : null;
+        $item['agent'] = $local ? 1 : 0;
+        $item['local_product_id'] = $local ? (int) $local['product_id'] : 0;
+        $item['local_price'] = $local ? (string) $local['price'] : '';
+        $item['local_cycle'] = $local ? (string) $local['cycle'] : '';
+        $item['local_hidden'] = $local ? (int) $local['hidden'] : 0;
+        $item['agent_price'] = isset($agentPriceMaps[$supplierId][$upstreamId]) ? (string) $agentPriceMaps[$supplierId][$upstreamId] : '';
+        $item['gid'] = (int) ($item['gid'] ?? 0);
         $out[] = $item;
     }
     return ['list' => $out, 'count' => (int) ($json['data']['count'] ?? count($out))];
@@ -2418,85 +2752,253 @@ function fb_recommend_products($params)
 function fb_upstream_product_list($params)
 {
     [$page, $limit, $offset] = fb_page($params, 20);
-    $countRow = fb_one('SELECT COUNT(*) AS c FROM `idcsmart_upstream_product`');
+    $where = '1=1';
+    $bind = [];
+    $keywords = trim((string) fb_param($params, 'keywords', ''));
+    if ($keywords !== '') {
+        $like = fb_like($keywords);
+        $where .= ' AND (p.`id` LIKE ? OR p.`name` LIKE ? OR p.`description` LIKE ?)';
+        $bind[] = $like;
+        $bind[] = $like;
+        $bind[] = $like;
+    }
+    $supplierId = fb_int(fb_param($params, 'supplier_id', 0));
+    if ($supplierId > 0) {
+        $where .= ' AND u.`supplier_id`=?';
+        $bind[] = $supplierId;
+    }
+    $countRow = fb_one('SELECT COUNT(*) AS c FROM `idcsmart_upstream_product` u LEFT JOIN `idcsmart_product` p ON p.`id`=u.`product_id` WHERE ' . $where, $bind);
     $total = (int) ($countRow['c'] ?? 0);
     $rows = fb_all(
-        'SELECT u.*,p.`name`,p.`auto_setup`,p.`pay_type`,p.`price`,p.`cycle`,p.`hidden`,p.`product_group_id`,p.`stock_control`,p.`qty`
+        'SELECT u.*,p.`name`,p.`description`,p.`auto_setup`,p.`pay_type`,p.`price`,p.`cycle`,p.`hidden`,p.`product_group_id`,p.`stock_control`,p.`qty`,
+                pg.`name` AS `product_group_name_second`,pg.`parent_id` AS `product_group_parent_id`,
+                pgf.`name` AS `product_group_name_first`,
+                s.`name` AS `supplier_name`
          FROM `idcsmart_upstream_product` u
          LEFT JOIN `idcsmart_product` p ON p.`id`=u.`product_id`
-         ORDER BY u.`id` DESC LIMIT ' . $limit . ' OFFSET ' . $offset
+         LEFT JOIN `idcsmart_product_group` pg ON pg.`id`=p.`product_group_id`
+         LEFT JOIN `idcsmart_product_group` pgf ON pgf.`id`=pg.`parent_id`
+         LEFT JOIN `idcsmart_supplier` s ON s.`id`=u.`supplier_id`
+         WHERE ' . $where . '
+         ORDER BY COALESCE(pgf.`id`,0) ASC, COALESCE(p.`product_group_id`,0) ASC, u.`product_id` ASC
+         LIMIT ' . $limit . ' OFFSET ' . $offset,
+        $bind
     );
     $out = [];
     foreach ($rows as $r) {
         $r['id'] = (int) $r['product_id'];
-        $r['supplier_id'] = (int) $r['supplier_id'];
         $r['product_id'] = (int) $r['product_id'];
+        $r['supplier_id'] = (int) $r['supplier_id'];
         $r['upstream_product_id'] = (int) $r['upstream_product_id'];
+        $r['product_group_id'] = (int) ($r['product_group_id'] ?? 0);
+        $r['product_group_id_second'] = $r['product_group_id'];
+        $r['product_group_id_first'] = (int) ($r['product_group_parent_id'] ?? 0);
+        $r['product_group_name_second'] = (string) ($r['product_group_name_second'] ?? '');
+        $r['product_group_name_first'] = (string) ($r['product_group_name_first'] ?? '');
+        $r['supplier_name'] = (string) ($r['supplier_name'] ?? '');
+        $r['name'] = (string) ($r['name'] ?? '');
+        $r['price'] = isset($r['price']) ? (string) $r['price'] : '0.00';
+        $r['upstream_price'] = isset($r['upstream_price']) ? (string) $r['upstream_price'] : '0.00';
+        $r['cycle'] = (string) ($r['cycle'] ?? '');
+        $r['hidden'] = (int) ($r['hidden'] ?? 0);
+        $r['stock_control'] = (int) ($r['stock_control'] ?? 0);
+        $r['qty'] = (int) ($r['qty'] ?? 0);
+        $r['profit_type'] = (int) ($r['profit_type'] ?? 0);
+        $r['profit_percent'] = isset($r['profit_percent']) ? (string) $r['profit_percent'] : '0';
+        $r['renew_profit_type'] = (int) ($r['renew_profit_type'] ?? 0);
+        $r['renew_profit_percent'] = isset($r['renew_profit_percent']) ? (string) $r['renew_profit_percent'] : '0';
+        $r['upgrade_profit_type'] = (int) ($r['upgrade_profit_type'] ?? 0);
+        $r['upgrade_profit_percent'] = isset($r['upgrade_profit_percent']) ? (string) $r['upgrade_profit_percent'] : '0';
         $out[] = $r;
     }
     return ['list' => $out, 'count' => $total];
 }
 
-function fb_upstream_product_save($params)
+function fb_upstream_create_product($params)
 {
     $supplierId = fb_int(fb_param($params, 'supplier_id', 0));
     $upstreamProductId = fb_int(fb_param($params, 'upstream_product_id', 0));
     $name = fb_str(fb_param($params, 'name', ''));
     $groupId = fb_int(fb_param($params, 'product_group_id', 0));
-    if ($supplierId <= 0 || !fb_one('SELECT `id` FROM `idcsmart_supplier` WHERE `id`=? LIMIT 1', [$supplierId])) {
-        fb_json(400, '请选择有效的供应商');
+    $supplier = fb_one('SELECT * FROM `idcsmart_supplier` WHERE `id`=? LIMIT 1', [$supplierId]);
+    if (!$supplier) {
+        return ['ok' => false, 'msg' => '请选择有效的供应商'];
+    }
+    if ($upstreamProductId <= 0) {
+        return ['ok' => false, 'msg' => '请选择上游商品'];
     }
     if ($name === '') {
-        fb_json(400, '请填写商品名称');
+        return ['ok' => false, 'msg' => '请填写商品名称'];
     }
     if ($groupId <= 0) {
-        fb_json(400, '请选择二级分组');
+        return ['ok' => false, 'msg' => '请选择二级分组'];
     }
-    if ($upstreamProductId > 0 && fb_one('SELECT `id` FROM `idcsmart_upstream_product` WHERE `supplier_id`=? AND `upstream_product_id`=? LIMIT 1', [$supplierId, $upstreamProductId])) {
-        fb_json(400, '该上游商品已添加，请在商品管理中查看');
+    if (fb_one('SELECT `id` FROM `idcsmart_upstream_product` WHERE `supplier_id`=? AND `upstream_product_id`=? LIMIT 1', [$supplierId, $upstreamProductId])) {
+        return ['ok' => false, 'msg' => '该上游商品已添加，请在商品管理中查看'];
     }
     $group = fb_one('SELECT `id`,`parent_id` FROM `idcsmart_product_group` WHERE `id`=? LIMIT 1', [$groupId]);
     if (!$group || (int) $group['parent_id'] <= 0) {
-        fb_json(400, '商品必须挂在二级分组下');
+        return ['ok' => false, 'msg' => '商品必须挂在二级分组下'];
     }
+    $detailResult = fb_upstream_fetch_detail($supplier, $upstreamProductId);
+    if (!empty($detailResult['error'])) {
+        return ['ok' => false, 'msg' => $detailResult['error']];
+    }
+    $detail = $detailResult['product'];
+    $module = fb_upstream_fetch_module($supplier, $upstreamProductId, $detail);
+    if ($module === '') {
+        return ['ok' => false, 'msg' => '无法获取上游商品模块信息，请检查供应商接口'];
+    }
+    $rate = is_numeric($supplier['rate'] ?? null) && (float) $supplier['rate'] > 0 ? (float) $supplier['rate'] : 1.0;
+    $upstreamPrice = round((float) ($detail['price'] ?? 0) * $rate, 2);
+    $profitType = fb_int(fb_param($params, 'profit_type', 0)) ? 1 : 0;
+    $profitPercent = (float) fb_str(fb_param($params, 'profit_percent', '0'));
+    $localPrice = $profitType === 1 ? $upstreamPrice + $profitPercent : $upstreamPrice * (1 + $profitPercent / 100);
+    $localPrice = max(0, round($localPrice, 2));
+    $renewType = fb_int(fb_param($params, 'renew_profit_type', 0)) ? 1 : 0;
+    $renewPercent = (float) fb_str(fb_param($params, 'renew_profit_percent', '0'));
+    $upgradeType = fb_int(fb_param($params, 'upgrade_profit_type', 0)) ? 1 : 0;
+    $upgradePercent = (float) fb_str(fb_param($params, 'upgrade_profit_percent', '0'));
+    $description = fb_str(fb_param($params, 'description', ''));
+    if (trim($description) === '') {
+        $description = (string) ($detail['description'] ?? '');
+    }
+    if (fb_int(fb_param($params, 'optimize_description', 0))) {
+        $description = fb_optimize_product_description($name, $description);
+    }
+    $payType = (string) ($detail['pay_type'] ?? 'recurring_prepayment');
+    if ($payType === 'recurring' || $payType === '') {
+        $payType = 'recurring_prepayment';
+    }
+    $cycle = fb_upstream_cycle_label($detail);
     $now = time();
     $maxOrder = fb_one('SELECT COALESCE(MAX(`order`),0) AS m FROM `idcsmart_product`');
-    $productId = fb_insert('idcsmart_product', [
+    $productData = [
         'name' => $name,
         'product_group_id' => $groupId,
-        'description' => (string) fb_param($params, 'description', ''),
+        'description' => $description,
         'hidden' => 0,
-        'stock_control' => 0,
-        'qty' => 0,
-        'pay_type' => 'recurring_prepayment',
+        'stock_control' => isset($detail['stock_control']) ? ((int) $detail['stock_control'] ? 1 : 0) : 0,
+        'qty' => isset($detail['qty']) ? max(0, (int) $detail['qty']) : 0,
+        'pay_type' => $payType,
         'auto_setup' => fb_int(fb_param($params, 'auto_setup', 1)) ? 1 : 0,
         'type' => 'server',
         'rel_id' => 0,
         'order' => (int) ($maxOrder['m'] ?? 0) + 1,
         'product_id' => 0,
+        'price' => fb_upstream_money($localPrice),
+        'cycle' => $cycle,
         'email_notice_setting' => '[]',
         'sms_notice_setting' => '[]',
         'create_time' => $now,
         'update_time' => $now,
-    ]);
+        'renew_rule' => isset($detail['renew_rule']) ? (string) $detail['renew_rule'] : 'due',
+        'natural_month_prepaid' => isset($detail['natural_month_prepaid']) ? ((int) $detail['natural_month_prepaid'] ? 1 : 0) : 0,
+    ];
+    foreach (['custom_host_name', 'custom_host_name_prefix', 'custom_host_name_string_allow', 'custom_host_name_string_length'] as $extraKey) {
+        if (isset($detail[$extraKey]) && is_scalar($detail[$extraKey])) {
+            $productData[$extraKey] = $detail[$extraKey];
+        }
+    }
+    $productId = fb_insert('idcsmart_product', $productData);
     fb_insert('idcsmart_upstream_product', [
         'supplier_id' => $supplierId,
         'product_id' => $productId,
         'upstream_product_id' => $upstreamProductId,
-        'profit_percent' => fb_str(fb_param($params, 'profit_percent', '0')),
-        'profit_type' => fb_int(fb_param($params, 'profit_type', 0)),
-        'renew_profit_percent' => fb_str(fb_param($params, 'renew_profit_percent', '0')),
-        'renew_profit_type' => fb_int(fb_param($params, 'renew_profit_type', 0)),
-        'upgrade_profit_percent' => fb_str(fb_param($params, 'upgrade_profit_percent', '0')),
-        'upgrade_profit_type' => fb_int(fb_param($params, 'upgrade_profit_type', 0)),
+        'profit_percent' => fb_str($profitPercent),
+        'profit_type' => $profitType,
+        'renew_profit_percent' => fb_str($renewPercent),
+        'renew_profit_type' => $renewType,
+        'upgrade_profit_percent' => fb_str($upgradePercent),
+        'upgrade_profit_type' => $upgradeType,
         'certification' => fb_int(fb_param($params, 'certification', 0)) ? 1 : 0,
-        'res_module' => '',
+        'res_module' => $module,
+        'sync' => 0,
         'mode' => 'only_api',
         'price_basis' => 'agent',
+        'upstream_price' => fb_upstream_money($upstreamPrice),
+        'need_manual_sync' => 0,
+        'last_sync_time' => $now,
         'create_time' => $now,
         'update_time' => $now,
     ]);
-    fb_json(200, '已添加，可在「商品管理」里查看', ['id' => $productId]);
+    return ['ok' => true, 'data' => [
+        'id' => $productId,
+        'price' => fb_upstream_money($localPrice),
+        'upstream_price' => fb_upstream_money($upstreamPrice),
+        'cycle' => $cycle,
+        'res_module' => $module,
+    ]];
+}
+
+function fb_upstream_product_save($params)
+{
+    $res = fb_upstream_create_product($params);
+    if (empty($res['ok'])) {
+        fb_json(400, $res['msg'] ?? '添加失败');
+    }
+    fb_json(200, '已添加，可在「商品管理」里查看', $res['data'] ?? []);
+}
+
+function fb_upstream_batch_add($params)
+{
+    @set_time_limit(120);
+    $items = fb_array(fb_param($params, 'items', []));
+    if (!$items) {
+        fb_json(400, '请先勾选要添加的商品');
+    }
+    $groupId = fb_int(fb_param($params, 'product_group_id', 0));
+    if ($groupId <= 0) {
+        fb_json(400, '请选择二级分组');
+    }
+    $shared = [
+        'product_group_id' => $groupId,
+        'profit_type' => fb_int(fb_param($params, 'profit_type', 0)) ? 1 : 0,
+        'profit_percent' => fb_str(fb_param($params, 'profit_percent', '0')),
+        'renew_profit_type' => fb_int(fb_param($params, 'renew_profit_type', 0)) ? 1 : 0,
+        'renew_profit_percent' => fb_str(fb_param($params, 'renew_profit_percent', '0')),
+        'upgrade_profit_type' => fb_int(fb_param($params, 'upgrade_profit_type', 0)) ? 1 : 0,
+        'upgrade_profit_percent' => fb_str(fb_param($params, 'upgrade_profit_percent', '0')),
+        'auto_setup' => fb_int(fb_param($params, 'auto_setup', 1)) ? 1 : 0,
+        'certification' => fb_int(fb_param($params, 'certification', 0)) ? 1 : 0,
+        'optimize_description' => fb_int(fb_param($params, 'optimize_description', 0)) ? 1 : 0,
+    ];
+    $added = [];
+    $failed = [];
+    $firstError = '';
+    foreach ($items as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $supplierId = fb_int($item['supplier_id'] ?? 0);
+        $upstreamProductId = fb_int($item['upstream_product_id'] ?? ($item['id'] ?? 0));
+        $name = fb_str($item['name'] ?? '');
+        if ($supplierId <= 0 || $upstreamProductId <= 0 || $name === '') {
+            $failed[] = ['name' => $name, 'msg' => '参数不完整'];
+            continue;
+        }
+        $itemParams = array_merge($shared, [
+            'supplier_id' => $supplierId,
+            'upstream_product_id' => $upstreamProductId,
+            'name' => $name,
+            'description' => fb_str($item['description'] ?? ''),
+        ]);
+        $res = fb_upstream_create_product($itemParams);
+        if (!empty($res['ok'])) {
+            $added[] = $res['data'];
+        } else {
+            $msg = $res['msg'] ?? '添加失败';
+            if ($firstError === '') {
+                $firstError = $msg;
+            }
+            $failed[] = ['name' => $name, 'msg' => $msg];
+        }
+    }
+    if (!$added) {
+        fb_json(400, $firstError !== '' ? $firstError : '添加失败', ['added' => [], 'failed' => $failed]);
+    }
+    $msg = '已添加 ' . count($added) . ' 个商品' . ($failed ? '，失败 ' . count($failed) . ' 个' : '');
+    fb_json(200, $msg, ['added' => $added, 'failed' => $failed]);
 }
 
 function fb_upstream_product_update($id, $params)
@@ -2521,6 +3023,216 @@ function fb_upstream_product_update($id, $params)
         fb_update('idcsmart_upstream_product', $data, '`id`=?', [(int) $row['id']]);
     }
     fb_json(200, '已保存');
+}
+
+function fb_upstream_batch_ids($params)
+{
+    $ids = fb_array(fb_param($params, 'ids', []));
+    $out = [];
+    foreach ($ids as $id) {
+        $id = (int) $id;
+        if ($id > 0 && !in_array($id, $out, true)) {
+            $out[] = $id;
+        }
+    }
+    return $out;
+}
+
+function fb_clean_description_lines($raw)
+{
+    $raw = (string) $raw;
+    /* 上游描述常把 HTML 标签实体编码后存储，先解码再按 HTML 解析，避免标签被当成普通文字或漏行 */
+    for ($i = 0; $i < 2; $i++) {
+        $raw = html_entity_decode($raw, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+    $raw = preg_replace('/<!--.*?-->/s', '', $raw);
+    $raw = preg_replace('#<br\s*/?>#i', "\n", $raw);
+    $raw = preg_replace('#</br>#i', "\n", $raw);
+    $raw = preg_replace('#</(p|div|li|tr|h[1-6])>#i', "\n", $raw);
+    $raw = preg_replace('#<li[^>]*>#i', '', $raw);
+    $raw = preg_replace('#</td>#i', ' ', $raw);
+    $raw = strip_tags($raw);
+    $raw = html_entity_decode($raw, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $raw = str_replace(["\r\n", "\r"], "\n", $raw);
+    $lines = [];
+    foreach (explode("\n", $raw) as $line) {
+        $line = trim(preg_replace('/\s+/u', ' ', $line));
+        if ($line !== '') {
+            $lines[] = $line;
+        }
+    }
+    return $lines;
+}
+
+function fb_optimize_product_description($name, $raw)
+{
+    $raw = (string) $raw;
+    $lines = fb_clean_description_lines($raw);
+    if (!$lines) {
+        $lines = [(string) $name];
+    }
+    $colors = [
+        ['bg' => '#f0f9eb', 'border' => '#e1f3d8', 'color' => '#67c23a'],
+        ['bg' => '#fef0f0', 'border' => '#fde2e2', 'color' => '#f56c6c'],
+        ['bg' => '#ecf5ff', 'border' => '#d9ecff', 'color' => '#1677FF'],
+        ['bg' => '#fdf6ec', 'border' => '#faecd8', 'color' => '#e6a23c'],
+        ['bg' => '#f3ecff', 'border' => '#e2d4ff', 'color' => '#7a4dd6'],
+    ];
+    $parts = '';
+    foreach ($lines as $index => $line) {
+        $c = $colors[$index % count($colors)];
+        if (preg_match('/^([^:：]+)[:：](.*)$/us', $line, $m)) {
+            $label = htmlspecialchars($m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $value = htmlspecialchars(trim($m[2]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $content = '<b>' . $label . '：</b>' . $value;
+        } else {
+            $content = htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        }
+        $parts .= '<p style="background:' . $c['bg'] . ';border:1px solid ' . $c['border'] . ';color:' . $c['color'] . ';font-size:12px;padding:5px 10px;border-radius:4px;margin:0 0 6px;line-height:1.6;">' . $content . '</p>';
+    }
+    return '<div style="padding:10px 14px 6px;">' . $parts . '</div>';
+}
+
+function fb_upstream_batch_description($params)
+{
+    $ids = fb_upstream_batch_ids($params);
+    if (!$ids) {
+        fb_json(400, '请先选择商品');
+    }
+    $updated = 0;
+    $failed = [];
+    foreach ($ids as $id) {
+        $product = fb_one('SELECT `id`,`name`,`description` FROM `idcsmart_product` WHERE `id`=? LIMIT 1', [$id]);
+        $upstream = fb_one('SELECT `id` FROM `idcsmart_upstream_product` WHERE `product_id`=? LIMIT 1', [$id]);
+        if (!$product || !$upstream) {
+            $failed[] = $id;
+            continue;
+        }
+        $html = fb_optimize_product_description((string) $product['name'], (string) $product['description']);
+        fb_update('idcsmart_product', ['description' => $html, 'update_time' => time()], '`id`=?', [$id]);
+        $updated++;
+    }
+    if ($updated === 0) {
+        fb_json(400, '没有可优化的上游商品');
+    }
+    fb_json(200, '已优化 ' . $updated . ' 个商品描述', ['updated' => $updated, 'failed' => $failed]);
+}
+
+function fb_upstream_batch_markup($params)
+{
+    @set_time_limit(120);
+    $ids = fb_upstream_batch_ids($params);
+    if (!$ids) {
+        fb_json(400, '请先选择商品');
+    }
+    $profitType = fb_int(fb_param($params, 'profit_type', 0)) ? 1 : 0;
+    $profitValue = (float) fb_str(fb_param($params, 'profit_percent', '0'));
+    if ($profitValue < 0) {
+        fb_json(400, '加价数值不能小于 0');
+    }
+    $updated = 0;
+    $failed = [];
+    $products = [];
+    $upstreams = [];
+    $supplierCache = [];
+    $itemsBySupplier = [];
+    foreach ($ids as $id) {
+        $product = fb_one('SELECT `id`,`name`,`cycle`,`pay_type`,`stock_control`,`qty` FROM `idcsmart_product` WHERE `id`=? LIMIT 1', [$id]);
+        $upstream = fb_one('SELECT * FROM `idcsmart_upstream_product` WHERE `product_id`=? LIMIT 1', [$id]);
+        if (!$product || !$upstream) {
+            $failed[] = $id;
+            continue;
+        }
+        $products[$id] = $product;
+        $upstreams[$id] = $upstream;
+        $sid = (int) $upstream['supplier_id'];
+        $uid = (int) $upstream['upstream_product_id'];
+        if (!isset($supplierCache[$sid])) {
+            $supplierCache[$sid] = fb_one('SELECT * FROM `idcsmart_supplier` WHERE `id`=? LIMIT 1', [$sid]);
+        }
+        if ($supplierCache[$sid] && $uid > 0) {
+            $itemsBySupplier[$sid][] = ['id' => $uid];
+        }
+    }
+    $priceMap = [];
+    foreach ($itemsBySupplier as $sid => $items) {
+        $supplier = $supplierCache[$sid];
+        if (!$supplier) {
+            continue;
+        }
+        $rate = is_numeric($supplier['rate'] ?? null) && (float) $supplier['rate'] > 0 ? (float) $supplier['rate'] : 1.0;
+        $map = fb_upstream_agent_price_map($supplier, $items);
+        foreach ($map as $uid => $price) {
+            $priceMap[$sid . ':' . (int) $uid] = round((float) $price * $rate, 2);
+        }
+    }
+    foreach ($products as $id => $product) {
+        $upstream = $upstreams[$id];
+        $sid = (int) $upstream['supplier_id'];
+        $uid = (int) $upstream['upstream_product_id'];
+        $priceKey = $sid . ':' . $uid;
+        $upstreamPrice = isset($priceMap[$priceKey]) ? $priceMap[$priceKey] : (isset($upstream['upstream_price']) ? (float) $upstream['upstream_price'] : 0.0);
+        $upstreamUpdate = [];
+        $productUpdate = [];
+        if (isset($priceMap[$priceKey])) {
+            $upstreamUpdate['upstream_price'] = fb_upstream_money($upstreamPrice);
+        }
+        $needRepair = $upstreamPrice <= 0 || empty($upstream['res_module']) || trim((string) ($product['cycle'] ?? '')) === '';
+        if ($needRepair) {
+            $supplier = $supplierCache[$sid] ?? null;
+            if ($supplier) {
+                $detailResult = fb_upstream_fetch_detail($supplier, $uid);
+                if (empty($detailResult['error'])) {
+                    $detail = $detailResult['product'];
+                    $rate = is_numeric($supplier['rate'] ?? null) && (float) $supplier['rate'] > 0 ? (float) $supplier['rate'] : 1.0;
+                    if ($upstreamPrice <= 0) {
+                        $upstreamPrice = round((float) ($detail['price'] ?? 0) * $rate, 2);
+                        $upstreamUpdate['upstream_price'] = fb_upstream_money($upstreamPrice);
+                    }
+                    if (empty($upstream['res_module'])) {
+                        $module = fb_upstream_fetch_module($supplier, $uid, $detail);
+                        if ($module !== '') {
+                            $upstreamUpdate['res_module'] = $module;
+                        }
+                    }
+                    if (trim((string) ($product['cycle'] ?? '')) === '') {
+                        $productUpdate['cycle'] = fb_upstream_cycle_label($detail);
+                    }
+                    $payType = (string) ($detail['pay_type'] ?? '');
+                    if (($payType === 'recurring' || $payType === '') && empty($product['pay_type'])) {
+                        $payType = 'recurring_prepayment';
+                    }
+                    if ($payType !== '' && empty($product['pay_type'])) {
+                        $productUpdate['pay_type'] = $payType;
+                    }
+                    if (isset($detail['stock_control'])) {
+                        $productUpdate['stock_control'] = (int) $detail['stock_control'] ? 1 : 0;
+                    }
+                    if (isset($detail['qty'])) {
+                        $productUpdate['qty'] = max(0, (int) $detail['qty']);
+                    }
+                }
+            }
+        }
+        $newPrice = $profitType === 1 ? $upstreamPrice + $profitValue : $upstreamPrice * (1 + $profitValue / 100);
+        $newPrice = max(0, round($newPrice, 2));
+        $productUpdate['price'] = fb_upstream_money($newPrice);
+        $productUpdate['update_time'] = time();
+        fb_update('idcsmart_product', $productUpdate, '`id`=?', [$id]);
+        $upstreamUpdate['profit_type'] = $profitType;
+        $upstreamUpdate['profit_percent'] = fb_str($profitValue);
+        $upstreamUpdate['renew_profit_type'] = $profitType;
+        $upstreamUpdate['renew_profit_percent'] = fb_str($profitValue);
+        $upstreamUpdate['upgrade_profit_type'] = $profitType;
+        $upstreamUpdate['upgrade_profit_percent'] = fb_str($profitValue);
+        $upstreamUpdate['update_time'] = time();
+        fb_update('idcsmart_upstream_product', $upstreamUpdate, '`product_id`=?', [$id]);
+        $updated++;
+    }
+    if ($updated === 0) {
+        fb_json(400, '没有可设置加价的上游商品');
+    }
+    fb_json(200, '已为 ' . $updated . ' 个商品设置加价价格', ['updated' => $updated, 'failed' => $failed]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -2962,6 +3674,7 @@ try {
             'theme' => 'Fubiyun',
             'version' => fb_theme_version(),
             'list' => [
+                ['id' => 7, 'title' => 'Fubiyun 主题 v1.1.3 正式发布：上游商品按分组展示，支持批量优化描述与加价', 'create_time' => strtotime('2026-12-16 19:00:00')],
                 ['id' => 6, 'title' => 'Fubiyun 主题 v1.1.2 正式发布：修复上游商品对接与旧财务商品算价超时', 'create_time' => strtotime('2026-12-16 17:00:00')],
                 ['id' => 5, 'title' => 'Fubiyun 主题 v1.1.0 正式发布', 'create_time' => strtotime('2026-12-16 10:00:00')],
                 ['id' => 4, 'title' => '新增主题在线升级与更新进度显示', 'create_time' => strtotime('2026-12-16 09:30:00')],
@@ -3277,6 +3990,15 @@ try {
     }
     if ($FB_PATH === '/upstream/product' && $FB_METHOD === 'POST') {
         fb_upstream_product_save($FB_PARAMS);
+    }
+    if ($FB_PATH === '/upstream/product/batch_add' && $FB_METHOD === 'POST') {
+        fb_upstream_batch_add($FB_PARAMS);
+    }
+    if ($FB_PATH === '/upstream/product/batch_description' && $FB_METHOD === 'POST') {
+        fb_upstream_batch_description($FB_PARAMS);
+    }
+    if ($FB_PATH === '/upstream/product/batch_markup' && $FB_METHOD === 'POST') {
+        fb_upstream_batch_markup($FB_PARAMS);
     }
     if (preg_match('#^/upstream/product/(\d+)$#', $FB_PATH, $m) && $FB_METHOD === 'PUT') {
         fb_upstream_product_update((int) $m[1], $FB_PARAMS);

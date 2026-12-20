@@ -1744,9 +1744,60 @@
   border-top: 1px dashed #e3e8f0;
 }
 
-/* 分组描述：默认隐藏，仅窄屏显示（宽屏在左侧栏 .fb-side-tip 里） */
-.fb-gl .fb-gl-desc-mobile {
-  display: none;
+/* 分组描述：显示在顶部提示卡片与商品列表之间 */
+.fb-gl .fb-gl-desc {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f7fbff 0%, #eef5ff 100%);
+  box-shadow: 0 2px 10px rgba(22, 119, 255, .06);
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.fb-gl .fb-gl-desc-label {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 10px;
+  margin-top: 1px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #1981ff, #095ff0);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  box-shadow: 0 2px 6px rgba(22, 119, 255, .22);
+}
+.fb-gl .fb-gl-desc-content {
+  flex: 1;
+  min-width: 0;
+}
+.fb-gl .fb-gl-desc-item {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.fb-gl .fb-gl-desc-item + .fb-gl-desc-item {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(22, 119, 255, .18);
+}
+@media screen and (max-width: 750px) {
+  .fb-gl .fb-gl-desc {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .fb-gl .fb-gl-desc-label {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
 }
 
 @media screen and (max-width: 750px) {

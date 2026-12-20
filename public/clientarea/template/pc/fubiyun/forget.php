@@ -77,10 +77,10 @@
             <div class="login-form">
               <div class="login-top">
                 <div class="login-email" :class="isEmailOrPhone? 'active':null"
-                  @click="isEmailOrPhone = true">电子邮箱
+                  @click="changeType(true)">电子邮箱
                 </div>
                 <div class="login-phone" :class="!isEmailOrPhone? 'active':null"
-                  @click="isEmailOrPhone = false">手机号码
+                  @click="changeType(false)">手机号码
                 </div>
               </div>
               <div class="form-main">
@@ -183,5 +183,5 @@
   <script src="/{$template_catalog}/template/{$themes}/js/common/crypto-js.min.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/captchaDialog/captchaDialog.js"></script>
   <script src="/common/passwordStrength.js"></script>
-  <script src="/{$template_catalog}/template/{$themes}/js/forget.js"></script>
+  <script src="/{$template_catalog}/template/{$themes}/js/forget.js?v=20261220v1"></script>
   {include file="footer"}

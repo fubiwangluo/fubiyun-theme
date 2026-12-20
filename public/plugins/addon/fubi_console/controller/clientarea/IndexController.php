@@ -144,7 +144,7 @@ class IndexController
         $rows = Db::table('idcsmart_product_group')
             ->where('parent_id', 0)
             ->where('hidden', 0)
-            ->field('id,name,hidden,type')
+            ->field('id,name,hidden,type,description')
             ->order('order', 'desc')
             ->order('id', 'asc')
             ->select()

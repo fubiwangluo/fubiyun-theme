@@ -116,12 +116,13 @@
             </div>
 
             <div class="login-form" v-show="isLoadingFinish">
-              <div class="login-top" v-if="!isShowQrCode">
-                <div class="login-email" :class="isEmailOrPhone ? 'active' : null" @click="isEmailOrPhone = true">
+              <div class="login-top" v-if="!isShowQrCode && (isShowEmailType || isShowPhoneType)">
+                <div v-if="isShowEmailType" class="login-email" :class="isEmailOrPhone ? 'active' : null"
+                  @click="selectAccountType(true)">
                   邮箱登录
                 </div>
-                <div class="login-phone" :class="!isEmailOrPhone ? 'active' : null"
-                  @click="isEmailOrPhone = false">
+                <div v-if="isShowPhoneType" class="login-phone" :class="!isEmailOrPhone ? 'active' : null"
+                  @click="selectAccountType(false)">
                   手机登录
                 </div>
               </div>
@@ -145,10 +146,19 @@
                     <el-input :placeholder="lang.login_pass" v-model="formData.password" type="password"></el-input>
                   </div>
                   <div v-if="isShowCodeLogin" class="form-item code-item">
-                    <el-input v-model="formData.phoneCode" :placeholder="lang.login_phone_code"></el-input>
-                    <count-down-button ref="phoneCodebtn" @click.native="sendPhoneCode" my-class="code-btn"
+                    <el-input v-if="isEmailOrPhone" v-model="formData.emailCode" :placeholder="lang.email_code"></el-input>
+                    <el-input v-else v-model="formData.phoneCode" :placeholder="lang.login_phone_code"></el-input>
+                    <count-down-button v-if="isEmailOrPhone" ref="emailCodebtn" @click.native="sendEmailCode"
+                      my-class="code-btn" :loading="emailCodeLoading">
+                    </count-down-button>
+                    <count-down-button v-else ref="phoneCodebtn" @click.native="sendPhoneCode" my-class="code-btn"
                       :loading="phoneCodeLoading">
                     </count-down-button>
+                  </div>
+                  <div v-if="isShowChangeTpyeBtn" class="form-item" style="text-align:right;margin-top:-4px;">
+                    <a href="javascript:;" @click.prevent="changeLoginType">
+                      {{ isPassOrCode ? lang.login_code_login : lang.login_pass_login }}
+                    </a>
                   </div>
                 </template>
                 <template v-if="isShowQrCode">
@@ -277,7 +287,6 @@
   <script src="/{$template_catalog}/template/{$themes}/js/common/crypto-js.min.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/js/common/jquery.mini.js"></script>
   <script>
-  document.cookie = 'isPassOrCode=1; path=/';
   (function () {
     function fbFixGroup() {
       document.querySelectorAll('.input-with-select').forEach(function (el) { el.style.setProperty('display', 'flex', 'important'); });
@@ -285,8 +294,6 @@
     fbFixGroup();
     window.addEventListener('load', function () {
       fbFixGroup();
-      var vl = document.getElementById('login').__vue__;
-      if (vl && vl.isPassOrCode !== undefined) { vl.isPassOrCode = true; }
     });
     new MutationObserver(fbFixGroup).observe(document.getElementById('login'), { subtree: true, childList: true });
     if (history.scrollRestoration !== undefined) { history.scrollRestoration = 'manual'; }
@@ -294,5 +301,5 @@
   })();
 </script>
   <script>if (history.scrollRestoration !== undefined) { history.scrollRestoration = "manual"; } window.addEventListener("load", function () { window.scrollTo(0, 0); });</script>
-  <script src="/{$template_catalog}/template/{$themes}/js/login.js"></script>
+  <script src="/{$template_catalog}/template/{$themes}/js/login.js?v=20261220v1"></script>
   {include file="footer"}

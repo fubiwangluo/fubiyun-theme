@@ -27,9 +27,6 @@
             <el-button slot="append" icon="el-icon-search" @click="searchGoods"></el-button>
           </el-input>
         </div>
-        <div class="fb-side-tip" v-if="select_second_obj.description">
-          <scroll-text mode="loop">{{ select_second_obj.description }}</scroll-text>
-        </div>
         <div class="fb-side-groups">
           <div class="fb-side-group" v-for="(item, i) in first_group_list" :key="item.id">
             <div class="fb-side-group-name" :class="{ 'is-open': sideOpen === item.id || select_first_obj.id == item.id, 'is-current': select_first_obj.id == item.id }"
@@ -57,9 +54,12 @@
             </div>
             <div class="main-title" v-else>{{lang.new_goods}}</div>
             <div class="main-content-box">
-              <!-- 分组描述：宽屏在左侧栏已有，窄屏侧栏是抽屉，这里再显示一份 -->
-              <div class="fb-gl-desc-mobile" v-if="select_second_obj.description">
-                {{ select_second_obj.description }}
+              <!-- 分组描述：一级/二级分组描述统一显示在顶部提示与商品列表之间 -->
+              <div class="fb-gl-desc" v-if="groupDescList.length">
+                <div class="fb-gl-desc-label">产品介绍</div>
+                <div class="fb-gl-desc-content">
+                  <div class="fb-gl-desc-item" v-for="(descItem, descIndex) in groupDescList" :key="descIndex">{{ descItem.text }}</div>
+                </div>
               </div>
               <!-- 商品列表 -->              <!-- 商品列表 -->
               <div class="fb-block">
@@ -671,6 +671,6 @@
   <script src="/{$template_catalog}/template/{$themes}/components/scrollText/scrollText.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/discountCode/discountCode.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/eventCode/eventCode.js"></script>
-  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/goodsList.js?v=20261216"></script>
-  <script src="/{$template_catalog_cart}/template/{$themes_cart}/js/goodsList.js"></script>
+  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/goodsList.js?v=20261217v4"></script>
+  <script src="/{$template_catalog_cart}/template/{$themes_cart}/js/goodsList.js?v=20261217v4"></script>
   <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/product.js?v=20261216"></script>

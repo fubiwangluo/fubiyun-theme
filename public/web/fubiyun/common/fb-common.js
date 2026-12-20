@@ -67,6 +67,7 @@
             id: f.id,
             name: f.name,
             type: f.type || '',
+            description: f.description || '',
             file_address: '/cart/goodsList.htm?fpg_id=' + f.id,
             children: secs.map(function (s2) {
               return {

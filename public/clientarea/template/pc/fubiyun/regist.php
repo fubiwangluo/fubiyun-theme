@@ -243,5 +243,5 @@
   <script src="/common/passwordStrength.js"></script>
   <script>(function () { function fbFixGroup() { document.querySelectorAll(".input-with-select").forEach(function (el) { el.style.setProperty("display", "flex", "important"); }); } window.addEventListener("load", fbFixGroup); new MutationObserver(fbFixGroup).observe(document.getElementById("regist"), { subtree: true, childList: true }); })();</script>
   <script>if (history.scrollRestoration !== undefined) { history.scrollRestoration = "manual"; } window.addEventListener("load", function () { window.scrollTo(0, 0); });</script>
-  <script src="/{$template_catalog}/template/{$themes}/js/regist.js"></script>
+  <script src="/{$template_catalog}/template/{$themes}/js/regist.js?v=20261220v1"></script>
   {include file="footer"}

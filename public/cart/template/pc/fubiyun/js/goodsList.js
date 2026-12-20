@@ -223,6 +223,27 @@
         },
       },
       computed: {
+        // 一级/二级分组描述列表：统一展示在顶部提示与商品列表之间
+        groupDescList() {
+          const result = [];
+          const firstId = this.select_first_obj && this.select_first_obj.id;
+          const first = (this.first_group_list || []).find(function (g) {
+            return Number(g.id) === Number(firstId);
+          });
+          const firstDesc = (first && first.description) || "";
+          if (firstDesc) result.push({ level: 1, text: firstDesc });
+          const secondId = this.select_second_obj && this.select_second_obj.id;
+          const second = (this.second_group_list || []).find(function (s) {
+            return Number(s.id) === Number(secondId);
+          });
+          let secondDesc = (second && second.description) || "";
+          if (!secondDesc) {
+            const currentDesc = (this.select_second_obj && this.select_second_obj.description) || "";
+            if (currentDesc && currentDesc !== firstDesc) secondDesc = currentDesc;
+          }
+          if (secondDesc && secondDesc !== firstDesc) result.push({ level: 2, text: secondDesc });
+          return result;
+        },
         // 当前类型：'normal' | 'domain' | 'ssl'
         currentType() {
           const type = this.select_second_obj.type;
@@ -1088,7 +1109,7 @@
           if (secondDesc) return secondDesc;
           const firstId = this.select_first_obj && this.select_first_obj.id;
           const first = (this.first_group_list || []).find(function (g) {
-            return g.id === firstId;
+            return Number(g.id) === Number(firstId);
           });
           return (first && first.description) || "";
         },

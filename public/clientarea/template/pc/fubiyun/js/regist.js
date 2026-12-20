@@ -250,7 +250,7 @@
           window.open(url);
         },
         // 注册
-        doRegist() {
+        async doRegist() {
           let isPass = true;
           const form = { ...this.formData };
 
@@ -264,13 +264,14 @@
             isPass = false;
             this.errorText = lang.account_tips51;
           }
-          if (havePlugin("clientCustomField")) {
-            this.$refs.ruleForm.validate((valid) => {
-              if (!valid) {
-                isPass = false;
-                this.errorText = lang.custom_goods_text3;
-              }
+          if (havePlugin("ClientCustomField") && this.$refs.ruleForm) {
+            const valid = await new Promise((resolve) => {
+              this.$refs.ruleForm.validate((ok) => resolve(ok));
             });
+            if (!valid) {
+              isPass = false;
+              this.errorText = lang.custom_goods_text3;
+            }
           }
 
           if (!form.password) {
@@ -447,7 +448,7 @@
             this.captcha = "";
           }
           if (
-            this.commonData.captcha_client_register === "1" &&
+            Number(this.commonData.captcha_client_register) === 1 &&
             !this.captcha &&
             !this.token
           ) {
@@ -456,6 +457,7 @@
             return;
           }
           this.errorText = "";
+          this.emailCodeLoading = true;
           const params = {
             action: "register",
             email: form.email,
@@ -471,11 +473,12 @@
               }
             })
             .catch((error) => {
+              const data = error.data || {};
               this.emailCodeLoading = false;
-              this.errorText = error.data.msg;
+              this.errorText = data.msg || "发送失败";
               if (
-                error.data.status === 400 &&
-                this.commonData.captcha_client_register === "1" &&
+                data.status === 400 &&
+                Number(this.commonData.captcha_client_register) === 1 &&
                 !this.captcha &&
                 !this.token
               ) {
@@ -518,7 +521,7 @@
             this.captcha = "";
           }
           if (
-            this.commonData.captcha_client_register === "1" &&
+            Number(this.commonData.captcha_client_register) === 1 &&
             !this.captcha &&
             !this.token
           ) {
@@ -527,6 +530,7 @@
             return;
           }
           this.errorText = "";
+          this.phoneCodeLoading = true;
           const params = {
             action: "register",
             phone_code: form.countryCode,
@@ -543,11 +547,12 @@
               }
             })
             .catch((error) => {
+              const data = error.data || {};
               this.phoneCodeLoading = false;
-              this.errorText = error.data.msg;
+              this.errorText = data.msg || "发送失败";
               if (
-                error.data.status === 400 &&
-                this.commonData.captcha_client_register === "1" &&
+                data.status === 400 &&
+                Number(this.commonData.captcha_client_register) === 1 &&
                 !this.captcha &&
                 !this.token
               ) {

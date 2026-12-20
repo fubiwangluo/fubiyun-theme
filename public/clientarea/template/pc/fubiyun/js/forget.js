@@ -107,6 +107,11 @@
         captchaCancel() {
           this.isShowCaptcha = false;
         },
+        changeType(flag) {
+          this.isEmailOrPhone = flag;
+          this.token = "";
+          this.captcha = "";
+        },
         // 验证码验证成功后的回调
         getData(captchaCode, token) {
           this.isCaptcha = false;
@@ -414,16 +419,19 @@
               }
             })
             .catch((error) => {
-              if (error.data.data && error.data.data?.captcha == 1) {
+              const data = error.data || {};
+              if (data.data && data.data?.captcha == 1) {
                 this.token = "";
                 this.captcha = "";
+                this.codeAction = "emailCode";
                 this.isShowCaptcha = true;
                 this.$refs.captcha.doGetCaptcha();
               } else {
-                this.errorText = error.data.msg;
-                this.emailCodeLoading = false;
+                this.errorText = data.msg || "发送失败";
+                this.token = "";
+                this.captcha = "";
               }
-              // this.$message.error(error.data.msg);
+              this.emailCodeLoading = false;
             });
         },
         // 发送手机短信
@@ -477,18 +485,23 @@
               }
             })
             .catch((error) => {
+              const data = error.data || {};
               if (
-                error.data.msg === "请输入图形验证码" ||
-                error.data.msg === "图形验证码错误"
+                (data.data && data.data?.captcha == 1) ||
+                data.msg === "请输入图形验证码" ||
+                data.msg === "图形验证码错误"
               ) {
                 this.token = "";
                 this.captcha = "";
+                this.codeAction = "phoneCode";
                 this.isShowCaptcha = true;
                 this.$refs.captcha.doGetCaptcha();
               } else {
-                this.errorText = error.data.msg;
-                this.phoneCodeLoading = false;
+                this.errorText = data.msg || "发送失败";
+                this.token = "";
+                this.captcha = "";
               }
+              this.phoneCodeLoading = false;
             });
         },
         toLogin() {

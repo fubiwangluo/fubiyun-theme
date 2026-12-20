@@ -67,28 +67,40 @@
       },
       // 计算钩子
       computed: {
+        isShowEmailType() {
+          return (
+            Number(this.commonData.login_email_password) === 1 ||
+            Number(this.commonData.login_email_verify) === 1
+          );
+        },
         isShowPhoneType() {
           return (
-            (this.commonData.login_phone_verify == 1 && !this.isPassOrCode) ||
-            (this.commonData.login_phone_password == 1 && this.isPassOrCode)
+            Number(this.commonData.login_phone_password) === 1 ||
+            Number(this.commonData.login_phone_verify) === 1
           );
         },
         isShowChangeTpyeBtn() {
-          return (
-            this.commonData.login_phone_verify == 1 &&
-            (this.commonData.login_phone_password == 1 ||
-              this.commonData.login_email_password == 1)
-          );
+          const pass =
+            this.isEmailOrPhone
+              ? Number(this.commonData.login_email_password) === 1
+              : Number(this.commonData.login_phone_password) === 1;
+          const code =
+            this.isEmailOrPhone
+              ? Number(this.commonData.login_email_verify) === 1
+              : Number(this.commonData.login_phone_verify) === 1;
+          return pass && code;
         },
         isShowPassLogin() {
-          return (
-            this.isPassOrCode &&
-            (this.commonData.login_email_password == 1 ||
-              this.commonData.login_phone_password == 1)
-          );
+          if (!this.isPassOrCode) return false;
+          return this.isEmailOrPhone
+            ? Number(this.commonData.login_email_password) === 1
+            : Number(this.commonData.login_phone_password) === 1;
         },
         isShowCodeLogin() {
-          return !this.isPassOrCode && this.commonData.login_phone_verify == 1;
+          if (this.isPassOrCode) return false;
+          return this.isEmailOrPhone
+            ? Number(this.commonData.login_email_verify) === 1
+            : Number(this.commonData.login_phone_verify) === 1;
         },
       },
       created() {
@@ -497,9 +509,18 @@
               }
             })
             .catch((err) => {
-              this.errorText = err.data.msg;
-              this.token = "";
-              this.captcha = "";
+              const data = err.data || {};
+              if (data.data && data.data.captcha == 1) {
+                this.token = "";
+                this.captcha = "";
+                this.codeAction = "emailCode";
+                this.isShowCaptcha = true;
+                this.$refs.captcha.doGetCaptcha();
+              } else {
+                this.errorText = data.msg || "发送失败";
+                this.token = "";
+                this.captcha = "";
+              }
               this.emailCodeLoading = false;
             });
         },
@@ -550,9 +571,18 @@
               }
             })
             .catch((err) => {
-              this.errorText = err.data.msg;
-              this.token = "";
-              this.captcha = "";
+              const data = err.data || {};
+              if (data.data && data.data.captcha == 1) {
+                this.token = "";
+                this.captcha = "";
+                this.codeAction = "phoneCode";
+                this.isShowCaptcha = true;
+                this.$refs.captcha.doGetCaptcha();
+              } else {
+                this.errorText = data.msg || "发送失败";
+                this.token = "";
+                this.captcha = "";
+              }
               this.phoneCodeLoading = false;
             });
         },
@@ -633,27 +663,7 @@
                 : res.data.data.lang_home;
             localStorage.setItem("lang", this.seletcLang);
             if (!this.isFirstLoad) {
-              // 不支持手机验证码登录
-              if (this.commonData.login_phone_verify == 0) {
-                this.isPassOrCode = true;
-              } else {
-                // 支持手机验证码登录 再判断是否支持密码登录
-                this.isPassOrCode =
-                  this.commonData.first_login_method == "password" &&
-                  (this.commonData.login_phone_password == 1 ||
-                    this.commonData.login_email_password == 1);
-              }
-              // 仅支持邮箱密码登录
-              if (this.isPassOrCode) {
-                this.isEmailOrPhone =
-                  (this.commonData.first_password_login_method === "email" &&
-                    this.commonData.login_email_password == 1) ||
-                  (this.commonData.first_password_login_method === "phone" &&
-                    this.commonData.login_phone_password == 0);
-              } else {
-                this.isEmailOrPhone = false;
-              }
-
+              this.ensureLoginMode();
               this.isFirstLoad = true;
             }
             if (
@@ -694,21 +704,41 @@
             }
           });
         },
-        changeLoginType() {
-          this.isPassOrCode = !this.isPassOrCode;
-          // 密码登录
-
-          if (this.isPassOrCode) {
-            this.isEmailOrPhone =
-              (this.commonData.first_password_login_method === "email" &&
-                this.commonData.login_email_password == 1) ||
-              (this.commonData.first_password_login_method === "phone" &&
-                this.commonData.login_phone_password == 0);
+        ensureLoginMode() {
+          const emailPass = Number(this.commonData.login_email_password) === 1;
+          const phonePass = Number(this.commonData.login_phone_password) === 1;
+          const emailCode = Number(this.commonData.login_email_verify) === 1;
+          const phoneCode = Number(this.commonData.login_phone_verify) === 1;
+          const email = this.isEmailOrPhone;
+          const pass = this.isPassOrCode;
+          if (email && pass && emailPass) return;
+          if (email && !pass && emailCode) return;
+          if (!email && pass && phonePass) return;
+          if (!email && !pass && phoneCode) return;
+          if (email) {
+            if (emailCode) { this.isPassOrCode = false; return; }
+            if (emailPass) { this.isPassOrCode = true; return; }
           } else {
-            this.isEmailOrPhone = false;
+            if (phoneCode) { this.isPassOrCode = false; return; }
+            if (phonePass) { this.isPassOrCode = true; return; }
           }
+          if (emailPass) { this.isEmailOrPhone = true; this.isPassOrCode = true; return; }
+          if (emailCode) { this.isEmailOrPhone = true; this.isPassOrCode = false; return; }
+          if (phonePass) { this.isEmailOrPhone = false; this.isPassOrCode = true; return; }
+          if (phoneCode) { this.isEmailOrPhone = false; this.isPassOrCode = false; }
+        },
+        selectAccountType(isEmail) {
+          if (this.isEmailOrPhone === isEmail) return;
+          this.isEmailOrPhone = isEmail;
           this.token = "";
           this.captcha = "";
+          this.ensureLoginMode();
+        },
+        changeLoginType() {
+          this.isPassOrCode = !this.isPassOrCode;
+          this.token = "";
+          this.captcha = "";
+          this.ensureLoginMode();
         },
         toService() {
           const url = this.commonData.terms_service_url;

@@ -1,11 +1,11 @@
 // 获取商品一级分组
 function productGroupFirst() {
-  return Axios.get(`/fubi_console/product_groups/first`);
+  return Axios.get(`/fubi_console/product_groups/first`, { params: { _t: Date.now() } });
 }
 
 //获取商品二级分组
 function productGroupSecond(id) {
-  return Axios.get(`/fubi_console/product_groups/second?id=${id}`, id);
+  return Axios.get(`/fubi_console/product_groups/second`, { params: { id: id, _t: Date.now() } });
 }
 
 // 商品列表

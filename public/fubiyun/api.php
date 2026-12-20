@@ -1330,7 +1330,7 @@ function fb_group_rows($where, $bind)
 
 function fb_group_first_list()
 {
-    $rows = fb_all('SELECT `id`,`name`,`hidden`,`type` FROM `idcsmart_product_group` WHERE `parent_id`=0 ORDER BY `order` DESC, `id` ASC');
+    $rows = fb_all('SELECT `id`,`name`,`hidden`,`type`,`description` FROM `idcsmart_product_group` WHERE `parent_id`=0 ORDER BY `order` DESC, `id` ASC');
     foreach ($rows as &$r) {
         $r['id'] = (int) $r['id'];
         $r['hidden'] = (int) $r['hidden'];
@@ -1382,7 +1382,7 @@ function fb_group_create($params)
         'order' => (int) ($max['m'] ?? 0) + 1,
         'parent_id' => $parentId,
         'type' => '',
-        'description' => $parentId > 0 ? fb_str(fb_param($params, 'description', '')) : '',
+        'description' => fb_str(fb_param($params, 'description', '')),
         'create_time' => $now,
         'update_time' => $now,
     ]);
@@ -1402,7 +1402,7 @@ function fb_group_update($id, $params)
     fb_update('idcsmart_product_group', [
         'name' => $name,
         'hidden' => array_key_exists('hidden', $params) ? (fb_int($params['hidden']) ? 1 : 0) : (int) $row['hidden'],
-        'description' => (int) $row['parent_id'] > 0 ? fb_str(fb_param($params, 'description', $row['description'])) : '',
+        'description' => fb_str(fb_param($params, 'description', $row['description'])),
         'update_time' => time(),
     ], '`id`=?', [$id]);
     fb_json(200, '保存成功', ['id' => $id]);
@@ -3796,6 +3796,7 @@ try {
             'theme' => 'Fubiyun',
             'version' => fb_theme_version(),
             'list' => [
+                ['id' => 9, 'title' => 'Fubiyun 主题 v1.1.5 正式发布：修复产品分组描述展示与登录注册验证码问题', 'create_time' => strtotime('2026-12-17 15:00:00')],
                 ['id' => 8, 'title' => 'Fubiyun 主题 v1.1.4 正式发布：支持版本回退，修复加价规则与更新页面布局', 'create_time' => strtotime('2026-12-17 11:00:00')],
                 ['id' => 7, 'title' => 'Fubiyun 主题 v1.1.3 正式发布：上游商品按分组展示，支持批量优化描述与加价', 'create_time' => strtotime('2026-12-16 19:00:00')],
                 ['id' => 6, 'title' => 'Fubiyun 主题 v1.1.2 正式发布：修复上游商品对接与旧财务商品算价超时', 'create_time' => strtotime('2026-12-16 17:00:00')],

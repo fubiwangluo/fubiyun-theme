@@ -2440,6 +2440,471 @@ function fb_upstream_http_multi($requests, $timeout = 15)
     return $out;
 }
 
+function fb_upstream_finance_request($supplier, $path, $data = [], $method = 'GET', $timeout = 30, $headers = null)
+{
+    if ($headers === null) {
+        $auth = fb_upstream_login_headers($supplier);
+        if (!empty($auth['error'])) {
+            return ['ok' => false, 'msg' => $auth['error']];
+        }
+        $headers = $auth['headers'];
+    }
+    $url = rtrim((string) ($supplier['url'] ?? ''), '/') . '/' . ltrim($path, '/');
+    list($body, $status, $error) = fb_upstream_http($url, $method, $data, $timeout, $headers);
+    if ($status !== 200) {
+        $msg = '上游接口请求失败';
+        if ($status > 0) {
+            $msg .= '（HTTP ' . $status . '）';
+        }
+        if ($error !== '') {
+            $msg .= '：' . $error;
+        }
+        return ['ok' => false, 'msg' => $msg];
+    }
+    $json = json_decode((string) $body, true);
+    if (!is_array($json)) {
+        return ['ok' => false, 'msg' => '上游接口返回格式异常'];
+    }
+    $statusCode = (int) ($json['status'] ?? 0);
+    if ($statusCode !== 200) {
+        $msg = trim((string) ($json['msg'] ?? ''));
+        return ['ok' => false, 'msg' => $msg !== '' ? $msg : '上游接口返回失败'];
+    }
+    return [
+        'ok' => true,
+        'data' => is_array($json['data'] ?? null) ? $json['data'] : [],
+        'raw' => $json,
+    ];
+}
+
+function fb_upstream_hosts_fetch_all($supplier)
+{
+    $all = [];
+    $page = 1;
+    $limit = 500;
+    $sum = 0;
+    $auth = fb_upstream_login_headers($supplier);
+    if (!empty($auth['error'])) {
+        return ['ok' => false, 'msg' => $auth['error']];
+    }
+    do {
+        $res = fb_upstream_finance_request($supplier, '/host/list', [
+            'page' => $page,
+            'limit' => $limit,
+        ], 'GET', 30, $auth['headers']);
+        if (empty($res['ok'])) {
+            return $res;
+        }
+        $data = $res['data'];
+        $list = is_array($data['list'] ?? null) ? $data['list'] : [];
+        $sum = (int) ($data['sum'] ?? count($list));
+        foreach ($list as $row) {
+            if (is_array($row)) {
+                $all[] = $row;
+            }
+        }
+        if (count($list) < $limit || count($all) >= $sum) {
+            break;
+        }
+        $page++;
+    } while ($page <= 50);
+
+    return ['ok' => true, 'list' => $all, 'sum' => $sum];
+}
+
+function fb_upstream_host_cycle_seconds($billingcycle, $cycleDesc = '')
+{
+    $key = strtolower(trim((string) $billingcycle));
+    $map = [
+        'free' => 0,
+        'ontrial' => 0,
+        'onetime' => 0,
+        'hour' => 3600,
+        'hourly' => 3600,
+        'day' => 86400,
+        'daily' => 86400,
+        'monthly' => 2678400,
+        'quarterly' => 7776000,
+        'semiannually' => 15638400,
+        'annually' => 31536000,
+        'biennially' => 63072000,
+        'triennially' => 94608000,
+    ];
+    if (isset($map[$key])) {
+        return $map[$key];
+    }
+    $desc = trim((string) $cycleDesc);
+    $aliases = [
+        '小时' => 3600,
+        '天' => 86400,
+        '月' => 2678400,
+        '月付' => 2678400,
+        '季' => 7776000,
+        '季付' => 7776000,
+        '季度' => 7776000,
+        '半年' => 15638400,
+        '半年付' => 15638400,
+        '年' => 31536000,
+        '年付' => 31536000,
+        '两年' => 63072000,
+        '两年付' => 63072000,
+        '三年' => 94608000,
+        '三年付' => 94608000,
+    ];
+    return $aliases[$desc] ?? 2678400;
+}
+
+function fb_upstream_host_status($status)
+{
+    $status = trim((string) $status);
+    $allow = ['Unpaid', 'Pending', 'Active', 'Suspended', 'Deleted', 'Failed', 'Cancelled'];
+    return in_array($status, $allow, true) ? $status : 'Active';
+}
+
+function fb_upstream_host_list($params)
+{
+    $supplierId = fb_int(fb_param($params, 'supplier_id', 0));
+    if ($supplierId <= 0) {
+        fb_json(400, '请选择供应商');
+    }
+    $supplier = fb_one('SELECT * FROM `idcsmart_supplier` WHERE `id`=? LIMIT 1', [$supplierId]);
+    if (!$supplier) {
+        fb_json(404, '供应商不存在');
+    }
+    if ((string) ($supplier['type'] ?? '') !== 'finance') {
+        fb_json(400, '目前仅支持魔方财务（finance）供应商拉取已购主机');
+    }
+
+    $fetch = fb_upstream_hosts_fetch_all($supplier);
+    if (empty($fetch['ok'])) {
+        fb_json(400, $fetch['msg'] ?? '拉取上游主机失败');
+    }
+    $rows = is_array($fetch['list'] ?? null) ? $fetch['list'] : [];
+
+    $mappings = fb_all(
+        'SELECT up.`product_id`, up.`upstream_product_id`, p.`name` AS `product_name`, p.`price`, p.`cycle`, p.`hidden`
+         FROM `idcsmart_upstream_product` up
+         LEFT JOIN `idcsmart_product` p ON p.`id`=up.`product_id`
+         WHERE up.`supplier_id`=?',
+        [$supplierId]
+    );
+    $mapByUpstream = [];
+    foreach ($mappings as $m) {
+        $mapByUpstream[(int) $m['upstream_product_id']] = $m;
+    }
+
+    $importedRows = fb_all(
+        'SELECT uh.`host_id`, uh.`upstream_host_id`, h.`client_id`, h.`name` AS `host_name`, h.`status`,
+                c.`username`, c.`email`
+         FROM `idcsmart_upstream_host` uh
+         LEFT JOIN `idcsmart_host` h ON h.`id`=uh.`host_id`
+         LEFT JOIN `idcsmart_client` c ON c.`id`=h.`client_id`
+         WHERE uh.`supplier_id`=? AND uh.`upstream_host_id`>0',
+        [$supplierId]
+    );
+    $importedByHost = [];
+    foreach ($importedRows as $ir) {
+        $importedByHost[(int) $ir['upstream_host_id']] = $ir;
+    }
+
+    $keyword = trim(fb_str(fb_param($params, 'keyword', '')));
+    $onlyUnimported = fb_int(fb_param($params, 'only_unimported', 0)) ? true : false;
+    $list = [];
+    foreach ($rows as $row) {
+        $uid = (int) ($row['id'] ?? 0);
+        if ($uid <= 0) {
+            continue;
+        }
+        $pid = (int) ($row['pid'] ?? $row['productid'] ?? $row['product_id'] ?? 0);
+        $mapping = $mapByUpstream[$pid] ?? null;
+        $imp = $importedByHost[$uid] ?? null;
+        if ($onlyUnimported && $imp) {
+            continue;
+        }
+        $assigned = $row['assignedips'] ?? [];
+        if (is_array($assigned)) {
+            $assignedText = implode(',', $assigned);
+        } else {
+            $assignedText = trim((string) $assigned);
+        }
+        $localClientName = '';
+        if ($imp) {
+            $localClientName = trim((string) ($imp['username'] ?? ''));
+            if (!empty($imp['email'])) {
+                $localClientName .= ($localClientName !== '' ? ' ' : '') . '<' . $imp['email'] . '>';
+            }
+        }
+        $item = [
+            'upstream_host_id' => $uid,
+            'upstream_product_id' => $pid,
+            'product_name' => (string) ($row['productname'] ?? ''),
+            'domain' => (string) ($row['domain'] ?? ''),
+            'status' => (string) ($row['domainstatus'] ?? ''),
+            'status_desc' => (string) ($row['domainstatus_desc'] ?? ''),
+            'ip' => (string) ($row['dedicatedip'] ?? ''),
+            'assign_ip' => $assignedText,
+            'billingcycle' => (string) ($row['billingcycle'] ?? ''),
+            'cycle_desc' => (string) ($row['cycle_desc'] ?? ''),
+            'regdate' => (int) ($row['regdate'] ?? 0),
+            'nextduedate' => (int) ($row['nextduedate'] ?? 0),
+            'amount' => (string) ($row['amount'] ?? ''),
+            'local_product_id' => $mapping ? (int) $mapping['product_id'] : 0,
+            'local_product_name' => $mapping ? (string) ($mapping['product_name'] ?? '') : '',
+            'local_price' => $mapping ? (string) ($mapping['price'] ?? '') : '',
+            'local_cycle' => $mapping ? (string) ($mapping['cycle'] ?? '') : '',
+            'mapped' => $mapping ? true : false,
+            'imported' => $imp ? true : false,
+            'local_host_id' => $imp ? (int) $imp['host_id'] : 0,
+            'local_client_id' => $imp ? (int) $imp['client_id'] : 0,
+            'local_client_name' => $localClientName,
+            'local_host_status' => $imp ? (string) ($imp['status'] ?? '') : '',
+        ];
+        if ($keyword !== '') {
+            $haystack = $uid . ' ' . $pid . ' ' . $item['domain'] . ' ' . $item['product_name'] . ' ' . $item['ip'] . ' ' . $item['assign_ip'] . ' ' . $item['local_product_name'];
+            if (stripos($haystack, $keyword) === false) {
+                continue;
+            }
+        }
+        $list[] = $item;
+    }
+
+    $page = max(1, fb_int(fb_param($params, 'page', 1)));
+    $limit = fb_int(fb_param($params, 'limit', 20));
+    if ($limit <= 0) {
+        $limit = 20;
+    }
+    if ($limit > 200) {
+        $limit = 200;
+    }
+    $total = count($list);
+    $offset = ($page - 1) * $limit;
+    return [
+        'list' => array_slice($list, $offset, $limit),
+        'count' => $total,
+        'page' => $page,
+        'limit' => $limit,
+        'upstream_count' => count($rows),
+    ];
+}
+
+function fb_upstream_host_import($params)
+{
+    $supplierId = fb_int(fb_param($params, 'supplier_id', 0));
+    $clientId = fb_int(fb_param($params, 'client_id', 0));
+    $hostIds = fb_array(fb_param($params, 'host_ids', []));
+    $ids = [];
+    foreach ($hostIds as $id) {
+        $id = (int) $id;
+        if ($id > 0) {
+            $ids[$id] = true;
+        }
+    }
+    $ids = array_keys($ids);
+    if ($supplierId <= 0) {
+        fb_json(400, '请选择供应商');
+    }
+    if ($clientId <= 0) {
+        fb_json(400, '请选择目标用户');
+    }
+    if (!$ids) {
+        fb_json(400, '请选择要同步的上游主机');
+    }
+    $client = fb_one('SELECT `id`,`username`,`email` FROM `idcsmart_client` WHERE `id`=? LIMIT 1', [$clientId]);
+    if (!$client) {
+        fb_json(404, '目标用户不存在');
+    }
+    $supplier = fb_one('SELECT * FROM `idcsmart_supplier` WHERE `id`=? LIMIT 1', [$supplierId]);
+    if (!$supplier) {
+        fb_json(404, '供应商不存在');
+    }
+    if ((string) ($supplier['type'] ?? '') !== 'finance') {
+        fb_json(400, '目前仅支持魔方财务（finance）供应商拉取已购主机');
+    }
+
+    $fetch = fb_upstream_hosts_fetch_all($supplier);
+    if (empty($fetch['ok'])) {
+        fb_json(400, $fetch['msg'] ?? '拉取上游主机失败');
+    }
+    $byId = [];
+    foreach (($fetch['list'] ?? []) as $row) {
+        if (is_array($row) && !empty($row['id'])) {
+            $byId[(int) $row['id']] = $row;
+        }
+    }
+
+    $results = [];
+    $success = 0;
+    $skipped = 0;
+    $failed = 0;
+    $pdo = fb_db();
+    foreach ($ids as $uid) {
+        $row = $byId[$uid] ?? null;
+        if (!$row) {
+            $failed++;
+            $results[] = ['upstream_host_id' => $uid, 'status' => 'failed', 'msg' => '上游未找到该主机'];
+            continue;
+        }
+        $existing = fb_one(
+            'SELECT uh.`host_id`, h.`client_id` FROM `idcsmart_upstream_host` uh
+             LEFT JOIN `idcsmart_host` h ON h.`id`=uh.`host_id`
+             WHERE uh.`supplier_id`=? AND uh.`upstream_host_id`=? LIMIT 1',
+            [$supplierId, $uid]
+        );
+        if ($existing) {
+            $skipped++;
+            $results[] = [
+                'upstream_host_id' => $uid,
+                'status' => 'skipped',
+                'host_id' => (int) $existing['host_id'],
+                'msg' => '已同步过，本地产品 ID ' . (int) $existing['host_id'],
+            ];
+            continue;
+        }
+        $upstreamProductId = (int) ($row['pid'] ?? $row['productid'] ?? $row['product_id'] ?? 0);
+        $mapping = fb_one(
+            'SELECT * FROM `idcsmart_upstream_product` WHERE `supplier_id`=? AND `upstream_product_id`=? LIMIT 1',
+            [$supplierId, $upstreamProductId]
+        );
+        if (!$mapping) {
+            $failed++;
+            $results[] = [
+                'upstream_host_id' => $uid,
+                'status' => 'failed',
+                'msg' => '本地未添加该上游商品（上游商品 ID ' . $upstreamProductId . '），请先在「添加上游商品」中添加',
+            ];
+            continue;
+        }
+        $productId = (int) $mapping['product_id'];
+        $product = fb_one('SELECT * FROM `idcsmart_product` WHERE `id`=? LIMIT 1', [$productId]);
+        if (!$product) {
+            $failed++;
+            $results[] = [
+                'upstream_host_id' => $uid,
+                'status' => 'failed',
+                'msg' => '本地商品不存在（商品 ID ' . $productId . '）',
+            ];
+            continue;
+        }
+
+        $now = time();
+        $status = fb_upstream_host_status($row['domainstatus'] ?? 'Active');
+        $cycleName = trim((string) ($product['cycle'] ?? ''));
+        if ($cycleName === '' || strpos($cycleName, ',') !== false) {
+            $cycleName = trim((string) ($row['cycle_desc'] ?? ''));
+            if ($cycleName === '') {
+                $cycleName = '月';
+            }
+        }
+        $cycleSeconds = fb_upstream_host_cycle_seconds($row['billingcycle'] ?? '', $cycleName);
+        $activeTime = (int) ($row['regdate'] ?? 0);
+        if ($activeTime <= 0) {
+            $activeTime = $now;
+        }
+        $dueTime = (int) ($row['nextduedate'] ?? 0);
+        if ($dueTime <= 0) {
+            $dueTime = $now + max($cycleSeconds, 2678400);
+        }
+        $name = trim((string) ($row['domain'] ?? ''));
+        if ($name === '') {
+            $name = 'upstream-' . $uid;
+        }
+        $name = mb_substr($name, 0, 100, 'UTF-8');
+        $payType = (string) ($product['pay_type'] ?? 'recurring_prepayment');
+        if (!in_array($payType, ['free', 'onetime', 'recurring_prepayment', 'recurring_postpaid'], true)) {
+            $payType = 'recurring_prepayment';
+        }
+        $assigned = $row['assignedips'] ?? '';
+        if (is_array($assigned)) {
+            $assigned = implode(',', $assigned);
+        }
+        $assigned = trim((string) $assigned);
+        $dedicateIp = trim((string) ($row['dedicatedip'] ?? ''));
+        $ipNum = 0;
+        if ($dedicateIp !== '') {
+            $ipNum++;
+        }
+        if ($assigned !== '') {
+            $ipNum += count(array_filter(explode(',', $assigned), function ($ip) use ($dedicateIp) {
+                return trim($ip) !== '' && trim($ip) !== $dedicateIp;
+            }));
+        }
+        $upstreamConfig = [
+            'billingcycle' => (string) ($row['billingcycle'] ?? ''),
+            'configoption' => $row['options'] ?? [],
+        ];
+        $hostData = [
+            'client_id' => $clientId,
+            'order_id' => 0,
+            'product_id' => $productId,
+            'server_id' => 0,
+            'name' => $name,
+            'status' => $status,
+            'first_payment_amount' => fb_upstream_money($product['price'] ?? 0),
+            'renew_amount' => fb_upstream_money($product['price'] ?? 0),
+            'base_price' => fb_upstream_money($product['price'] ?? 0),
+            'billing_cycle' => $payType,
+            'billing_cycle_name' => $cycleName,
+            'billing_cycle_time' => $cycleSeconds,
+            'active_time' => $activeTime,
+            'due_time' => $dueTime,
+            'create_time' => $now,
+            'update_time' => $now,
+            'base_config_options' => json_encode($row['options'] ?? [], JSON_UNESCAPED_UNICODE),
+            'is_delete' => 0,
+        ];
+        $upstreamHostData = [
+            'supplier_id' => $supplierId,
+            'upstream_host_id' => $uid,
+            'upstream_info' => '',
+            'upstream_configoption' => json_encode($upstreamConfig, JSON_UNESCAPED_UNICODE),
+            'create_time' => $now,
+            'update_time' => $now,
+        ];
+        $ipData = [
+            'dedicate_ip' => $dedicateIp,
+            'assign_ip' => $assigned,
+            'ip_num' => $ipNum,
+            'create_time' => $now,
+            'update_time' => $now,
+        ];
+        try {
+            $pdo->beginTransaction();
+            $hostId = fb_insert('idcsmart_host', $hostData);
+            $upstreamHostData['host_id'] = $hostId;
+            fb_insert('idcsmart_upstream_host', $upstreamHostData);
+            $ipData['host_id'] = $hostId;
+            fb_insert('idcsmart_host_ip', $ipData);
+            $pdo->commit();
+            $success++;
+            $results[] = [
+                'upstream_host_id' => $uid,
+                'status' => 'success',
+                'host_id' => $hostId,
+                'msg' => '同步成功，本地产品 ID ' . $hostId,
+            ];
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $failed++;
+            $results[] = [
+                'upstream_host_id' => $uid,
+                'status' => 'failed',
+                'msg' => '写入本地失败：' . $e->getMessage(),
+            ];
+        }
+    }
+
+    fb_json(200, '同步完成', [
+        'success' => $success,
+        'skipped' => $skipped,
+        'failed' => $failed,
+        'total' => count($ids),
+        'client' => ['id' => (int) $client['id'], 'username' => (string) $client['username'], 'email' => (string) $client['email']],
+        'results' => $results,
+    ]);
+}
+
 function fb_upstream_agent_price_map($supplier, $items)
 {
     $ids = [];
@@ -3796,6 +4261,7 @@ try {
             'theme' => 'Fubiyun',
             'version' => fb_theme_version(),
             'list' => [
+                ['id' => 11, 'title' => 'Fubiyun 主题 v1.1.7 正式发布：新增上游已购主机同步到本站用户', 'create_time' => strtotime('2026-12-23 18:00:00')],
                 ['id' => 10, 'title' => 'Fubiyun 主题 v1.1.6 正式发布：修复上游产品列表与详情页 IP 显示', 'create_time' => strtotime('2026-12-23 12:00:00')],
                 ['id' => 9, 'title' => 'Fubiyun 主题 v1.1.5 正式发布：修复产品分组描述展示与登录注册验证码问题', 'create_time' => strtotime('2026-12-17 15:00:00')],
                 ['id' => 8, 'title' => 'Fubiyun 主题 v1.1.4 正式发布：支持版本回退，修复加价规则与更新页面布局', 'create_time' => strtotime('2026-12-17 11:00:00')],
@@ -3988,8 +4454,16 @@ try {
     /* ---- 控制台首页统计 ---- */
     if ($FB_PATH === '/client' && $FB_METHOD === 'GET') {
         [$page, $limit, $offset] = fb_page($FB_PARAMS, 20);
-        $total = (int) (fb_one('SELECT COUNT(*) AS c FROM `idcsmart_client`')['c'] ?? 0);
-        $list = fb_all('SELECT `id`,`username`,`email`,`phone`,`status`,`create_time` FROM `idcsmart_client` ORDER BY `id` DESC LIMIT ' . $limit . ' OFFSET ' . $offset);
+        $keyword = trim(fb_str(fb_param($FB_PARAMS, 'keyword', '')));
+        $where = '';
+        $bind = [];
+        if ($keyword !== '') {
+            $like = fb_like($keyword);
+            $where = ' WHERE (`id`=? OR `username` LIKE ? OR `email` LIKE ? OR `phone` LIKE ?)';
+            $bind = [is_numeric($keyword) ? (int) $keyword : 0, $like, $like, $like];
+        }
+        $total = (int) (fb_one('SELECT COUNT(*) AS c FROM `idcsmart_client`' . $where, $bind)['c'] ?? 0);
+        $list = fb_all('SELECT `id`,`username`,`email`,`phone`,`status`,`create_time` FROM `idcsmart_client`' . $where . ' ORDER BY `id` DESC LIMIT ' . $limit . ' OFFSET ' . $offset, $bind);
         foreach ($list as &$r) {
             $r['id'] = (int) $r['id'];
             $r['status'] = (int) $r['status'];
@@ -4116,6 +4590,12 @@ try {
     }
     if ($FB_PATH === '/upstream/recommend/product' && $FB_METHOD === 'GET') {
         fb_json(200, 'success', fb_recommend_products($FB_PARAMS));
+    }
+    if ($FB_PATH === '/upstream/host' && $FB_METHOD === 'GET') {
+        fb_json(200, 'success', fb_upstream_host_list($FB_PARAMS));
+    }
+    if ($FB_PATH === '/upstream/host/import' && $FB_METHOD === 'POST') {
+        fb_upstream_host_import($FB_PARAMS);
     }
     if ($FB_PATH === '/upstream/product' && $FB_METHOD === 'GET') {
         fb_json(200, 'success', fb_upstream_product_list($FB_PARAMS));

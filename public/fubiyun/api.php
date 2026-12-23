@@ -3752,23 +3752,29 @@ function fb_update_dir()
     return $dir;
 }
 
-function fb_curl_request($url, $timeout = 30)
+function fb_curl_request($url, $timeout = 30, $connectTimeout = 15, $headers = null)
 {
     if (!function_exists('curl_init')) {
         return [false, 0, 'PHP 未启用 curl 扩展'];
     }
     $ch = curl_init($url);
-    curl_setopt_array($ch, [
+    $opts = [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS => 5,
-        CURLOPT_CONNECTTIMEOUT => 15,
-        CURLOPT_TIMEOUT => $timeout,
+        CURLOPT_CONNECTTIMEOUT => max(1, (int) $connectTimeout),
+        CURLOPT_TIMEOUT => max(1, (int) $timeout),
         CURLOPT_USERAGENT => 'Fubiyun-Console-Updater/1.0',
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_HTTPHEADER => ['Accept: application/vnd.github+json'],
-    ]);
+    ];
+    if ($headers === null) {
+        $headers = ['Accept: application/vnd.github+json'];
+    }
+    if (!empty($headers)) {
+        $opts[CURLOPT_HTTPHEADER] = $headers;
+    }
+    curl_setopt_array($ch, $opts);
     $body = curl_exec($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $error = curl_error($ch);
@@ -3776,7 +3782,251 @@ function fb_curl_request($url, $timeout = 30)
     return [$body, $status, $error];
 }
 
-function fb_curl_download_range($url, $start, $end, $timeout = 30)
+function fb_update_http_candidates($url)
+{
+    $url = trim((string) $url);
+    if ($url === '') {
+        return [];
+    }
+    $list = [$url];
+    if (strpos($url, 'https://api.github.com/') === 0) {
+        $list[] = 'https://gh-proxy.com/' . $url;
+        $list[] = 'https://gh-proxy.org/' . $url;
+    } elseif (strpos($url, 'https://github.com/') === 0) {
+        $list[] = 'https://gh-proxy.com/' . $url;
+        $list[] = 'https://gh-proxy.org/' . $url;
+        $list[] = 'https://ghproxy.net/' . $url;
+    } elseif (strpos($url, 'https://raw.githubusercontent.com/') === 0) {
+        $list[] = 'https://gh-proxy.com/' . $url;
+        $list[] = 'https://gh-proxy.org/' . $url;
+    }
+    return array_values(array_unique($list));
+}
+
+function fb_update_api_get($path, $timeout = 12)
+{
+    $url = 'https://api.github.com' . $path;
+    $lastError = '';
+    foreach (fb_update_http_candidates($url) as $candidate) {
+        list($body, $status, $error) = fb_curl_request($candidate, $timeout, 6, null);
+        if ($status === 200 && is_string($body) && $body !== '') {
+            $data = json_decode($body, true);
+            if (is_array($data)) {
+                return ['ok' => true, 'data' => $data, 'url' => $candidate];
+            }
+        }
+        if ($error !== '') {
+            $lastError = $error;
+        } elseif ($status > 0) {
+            $lastError = 'HTTP ' . $status;
+        }
+    }
+    return ['ok' => false, 'msg' => $lastError !== '' ? $lastError : '无法连接 GitHub'];
+}
+
+function fb_update_html_to_text($html)
+{
+    $text = html_entity_decode((string) $html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
+    $text = preg_replace('/<li[^>]*>/i', '- ', $text);
+    $text = preg_replace('/<\/(p|div|li|h[1-6]|tr)>/i', "\n", $text);
+    $text = strip_tags($text);
+    $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $text = preg_replace("/[ \t]+\n/", "\n", $text);
+    $text = preg_replace("/\n{3,}/", "\n\n", $text);
+    return trim($text);
+}
+
+function fb_update_atom_entries($xml)
+{
+    $entries = [];
+    if (function_exists('simplexml_load_string')) {
+        libxml_use_internal_errors(true);
+        $feed = simplexml_load_string((string) $xml, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET);
+        libxml_clear_errors();
+        if ($feed !== false) {
+            foreach ($feed->entry as $entry) {
+                $link = '';
+                foreach ($entry->link as $item) {
+                    $attrs = $item->attributes();
+                    if ((string) ($attrs['rel'] ?? '') === 'alternate') {
+                        $link = (string) ($attrs['href'] ?? '');
+                        break;
+                    }
+                }
+                $tag = '';
+                if (preg_match('#/releases/tag/([^/]+)$#', $link, $m)) {
+                    $tag = urldecode($m[1]);
+                } else {
+                    $id = (string) ($entry->id ?? '');
+                    if (preg_match('#/([^/]+)$#', $id, $m)) {
+                        $tag = urldecode($m[1]);
+                    }
+                }
+                if ($tag === '') {
+                    continue;
+                }
+                $entries[] = [
+                    'tag' => $tag,
+                    'title' => (string) ($entry->title ?? ''),
+                    'updated' => (string) ($entry->updated ?? ''),
+                    'content' => (string) ($entry->content ?? ''),
+                    'link' => $link,
+                ];
+            }
+        }
+    }
+    if (!$entries && preg_match_all('#<entry>(.*?)</entry>#si', (string) $xml, $matches)) {
+        foreach ($matches[1] as $block) {
+            $tag = '';
+            if (preg_match('#/releases/tag/([^"<]+)#i', $block, $m)) {
+                $tag = html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+            if ($tag === '') {
+                continue;
+            }
+            $title = preg_match('#<title>(.*?)</title>#si', $block, $m) ? html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8') : '';
+            $updated = preg_match('#<updated>(.*?)</updated>#si', $block, $m) ? trim($m[1]) : '';
+            $content = preg_match('#<content[^>]*>(.*?)</content>#si', $block, $m) ? $m[1] : '';
+            $link = preg_match('#<link[^>]+href="([^"]+)"#i', $block, $m) ? html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8') : '';
+            $entries[] = ['tag' => $tag, 'title' => $title, 'updated' => $updated, 'content' => $content, 'link' => $link];
+        }
+    }
+    return $entries;
+}
+
+function fb_update_atom_feed($timeout = 12)
+{
+    $url = 'https://github.com/fubiwangluo/fubiyun-theme/releases.atom';
+    $lastError = '';
+    foreach (fb_update_http_candidates($url) as $candidate) {
+        list($body, $status, $error) = fb_curl_request($candidate, $timeout, 6, []);
+        if ($status === 200 && is_string($body) && strpos($body, '<feed') !== false) {
+            $entries = fb_update_atom_entries($body);
+            if ($entries) {
+                return ['ok' => true, 'entries' => $entries, 'url' => $candidate];
+            }
+        }
+        if ($error !== '') {
+            $lastError = $error;
+        } elseif ($status > 0) {
+            $lastError = 'HTTP ' . $status;
+        }
+    }
+    return ['ok' => false, 'msg' => $lastError !== '' ? $lastError : '无法获取 GitHub 发布信息'];
+}
+
+function fb_update_atom_info($entry, $current = null)
+{
+    if (!is_array($entry) || empty($entry['tag'])) {
+        return null;
+    }
+    if ($current === null) {
+        $current = fb_theme_version();
+    }
+    $tag = (string) $entry['tag'];
+    $latest = ltrim($tag, 'vV');
+    if ($latest === '') {
+        return null;
+    }
+    $assetName = 'fubiyun-theme-' . $latest . '.zip';
+    $info = [
+        '_time' => time(),
+        'current' => (string) $current,
+        'latest' => $latest,
+        'tag' => $tag,
+        'name' => (string) ($entry['title'] ?? ('Fubiyun 主题 ' . $tag)),
+        'body' => fb_update_html_to_text($entry['content'] ?? ''),
+        'published_at' => (string) ($entry['updated'] ?? ''),
+        'html_url' => (string) ($entry['link'] ?? ('https://github.com/fubiwangluo/fubiyun-theme/releases/tag/' . rawurlencode($tag))),
+        'download_url' => 'https://github.com/fubiwangluo/fubiyun-theme/releases/download/' . rawurlencode($tag) . '/' . rawurlencode($assetName),
+        'asset_name' => $assetName,
+        'asset_size' => 0,
+    ];
+    $info['has_update'] = version_compare($latest, (string) $current, '>');
+    $info['is_current'] = version_compare($latest, (string) $current, '==');
+    return $info;
+}
+
+function fb_update_atom_latest($current = null)
+{
+    $feed = fb_update_atom_feed();
+    if (empty($feed['ok'])) {
+        return ['error' => '无法连接 GitHub 获取版本信息' . (!empty($feed['msg']) ? '：' . $feed['msg'] : '')];
+    }
+    $info = fb_update_atom_info($feed['entries'][0], $current);
+    if (!$info) {
+        return ['error' => 'GitHub 发布信息格式异常'];
+    }
+    return $info;
+}
+
+function fb_update_atom_releases($current = null)
+{
+    $feed = fb_update_atom_feed();
+    if (empty($feed['ok'])) {
+        return ['error' => '无法连接 GitHub 获取版本列表' . (!empty($feed['msg']) ? '：' . $feed['msg'] : '')];
+    }
+    $list = [];
+    foreach ($feed['entries'] as $entry) {
+        $info = fb_update_atom_info($entry, $current);
+        if ($info) {
+            $list[] = $info;
+        }
+    }
+    usort($list, function ($a, $b) {
+        return version_compare((string) ($b['latest'] ?? '0'), (string) ($a['latest'] ?? '0'));
+    });
+    return ['current' => (string) ($current === null ? fb_theme_version() : $current), 'list' => $list];
+}
+
+function fb_update_jsdelivr_latest($current = null)
+{
+    if ($current === null) {
+        $current = fb_theme_version();
+    }
+    $urls = [
+        'https://cdn.jsdelivr.net/gh/fubiwangluo/fubiyun-theme@main/public/fubiyun/version.txt',
+        'https://fastly.jsdelivr.net/gh/fubiwangluo/fubiyun-theme@main/public/fubiyun/version.txt',
+    ];
+    $version = '';
+    $lastError = '';
+    foreach ($urls as $url) {
+        list($body, $status, $error) = fb_curl_request($url, 10, 5, []);
+        if ($status === 200 && is_string($body) && preg_match('/^\d+\.\d+\.\d+/', trim($body), $m)) {
+            $version = $m[0];
+            break;
+        }
+        if ($error !== '') {
+            $lastError = $error;
+        } elseif ($status > 0) {
+            $lastError = 'HTTP ' . $status;
+        }
+    }
+    if ($version === '') {
+        return ['error' => '无法连接 GitHub 获取版本信息' . ($lastError !== '' ? '：' . $lastError : '')];
+    }
+    $tag = 'v' . $version;
+    $assetName = 'fubiyun-theme-' . $version . '.zip';
+    $info = [
+        '_time' => time(),
+        'current' => (string) $current,
+        'latest' => $version,
+        'tag' => $tag,
+        'name' => 'Fubiyun 主题 ' . $tag,
+        'body' => '',
+        'published_at' => '',
+        'html_url' => 'https://github.com/fubiwangluo/fubiyun-theme/releases/tag/' . $tag,
+        'download_url' => 'https://github.com/fubiwangluo/fubiyun-theme/releases/download/' . $tag . '/' . $assetName,
+        'asset_name' => $assetName,
+        'asset_size' => 0,
+    ];
+    $info['has_update'] = version_compare($version, (string) $current, '>');
+    $info['is_current'] = version_compare($version, (string) $current, '==');
+    return $info;
+}
+
+function fb_curl_download_range_single($url, $start, $end, $timeout = 30)
 {
     if (!function_exists('curl_init')) {
         return [false, 0, 'PHP 未启用 curl 扩展'];
@@ -3786,7 +4036,7 @@ function fb_curl_download_range($url, $start, $end, $timeout = 30)
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS => 5,
-        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_CONNECTTIMEOUT => 8,
         CURLOPT_TIMEOUT => $timeout,
         CURLOPT_USERAGENT => 'Fubiyun-Console-Updater/1.0',
         CURLOPT_SSL_VERIFYPEER => true,
@@ -3800,27 +4050,55 @@ function fb_curl_download_range($url, $start, $end, $timeout = 30)
     return [$body, $status, $error];
 }
 
+function fb_curl_download_range($url, $start, $end, $timeout = 30)
+{
+    $last = [false, 0, '下载地址为空'];
+    foreach (fb_update_http_candidates($url) as $candidate) {
+        list($body, $status, $error) = fb_curl_download_range_single($candidate, $start, $end, $timeout);
+        $ok = ($status === 206 || $status === 200) && is_string($body) && $body !== '';
+        if ($ok) {
+            if ((int) $start === 0) {
+                if (substr($body, 0, 2) !== 'PK') {
+                    $last = [false, 200, '下载地址返回的不是安装包'];
+                    continue;
+                }
+            } elseif ($status === 200 && substr($body, 0, 2) !== 'PK') {
+                $last = [false, 200, '下载地址返回的不是安装包'];
+                continue;
+            }
+            return [$body, $status, $error];
+        }
+        $last = [$body, $status, $error];
+    }
+    return $last;
+}
+
 function fb_remote_file_size($url)
 {
     if (!function_exists('curl_init')) {
         return 0;
     }
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_NOBODY => true,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS => 5,
-        CURLOPT_CONNECTTIMEOUT => 10,
-        CURLOPT_TIMEOUT => 20,
-        CURLOPT_USERAGENT => 'Fubiyun-Console-Updater/1.0',
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_SSL_VERIFYHOST => 2,
-    ]);
-    curl_exec($ch);
-    $size = (int) curl_getinfo($ch, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
-    curl_close($ch);
-    return max(0, $size);
+    foreach (fb_update_http_candidates($url) as $candidate) {
+        $ch = curl_init($candidate);
+        curl_setopt_array($ch, [
+            CURLOPT_NOBODY => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 5,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_TIMEOUT => 20,
+            CURLOPT_USERAGENT => 'Fubiyun-Console-Updater/1.0',
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ]);
+        curl_exec($ch);
+        $size = (int) curl_getinfo($ch, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+        curl_close($ch);
+        if ($size > 0) {
+            return $size;
+        }
+    }
+    return 0;
 }
 
 function fb_update_parse_release($data, $current = null)
@@ -3874,18 +4152,31 @@ function fb_update_release_info($force = false)
             return $cache;
         }
     }
-    $url = 'https://api.github.com/repos/fubiwangluo/fubiyun-theme/releases/latest';
-    list($body, $status, $error) = fb_curl_request($url, 20);
-    if ($status !== 200 || !is_string($body) || $body === '') {
-        return ['error' => '无法连接 GitHub 获取版本信息' . ($error !== '' ? '：' . $error : '')];
+    $api = fb_update_api_get('/repos/fubiwangluo/fubiyun-theme/releases/latest', 15);
+    if (!empty($api['ok'])) {
+        $info = fb_update_parse_release($api['data'], $current);
+        if ($info) {
+            @file_put_contents($cacheFile, json_encode($info, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            return $info;
+        }
     }
-    $data = json_decode($body, true);
-    $info = fb_update_parse_release($data, $current);
-    if (!$info) {
-        return ['error' => 'GitHub 返回的版本数据异常'];
+    $atom = fb_update_atom_latest($current);
+    if (empty($atom['error'])) {
+        @file_put_contents($cacheFile, json_encode($atom, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return $atom;
     }
-    @file_put_contents($cacheFile, json_encode($info, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    return $info;
+    $jsdelivr = fb_update_jsdelivr_latest($current);
+    if (empty($jsdelivr['error'])) {
+        @file_put_contents($cacheFile, json_encode($jsdelivr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return $jsdelivr;
+    }
+    $detail = '';
+    if (!empty($atom['error'])) {
+        $detail = $atom['error'];
+    } elseif (!empty($api['msg'])) {
+        $detail = $api['msg'];
+    }
+    return ['error' => '无法连接 GitHub 获取版本信息' . ($detail !== '' ? '：' . $detail : '')];
 }
 
 function fb_update_release_by_tag($tag)
@@ -3894,17 +4185,25 @@ function fb_update_release_by_tag($tag)
     if ($tag === '') {
         return ['error' => '版本参数为空'];
     }
-    $url = 'https://api.github.com/repos/fubiwangluo/fubiyun-theme/releases/tags/' . rawurlencode($tag);
-    list($body, $status, $error) = fb_curl_request($url, 20);
-    if ($status !== 200 || !is_string($body) || $body === '') {
-        return ['error' => '无法获取该版本信息' . ($error !== '' ? '：' . $error : '')];
+    $api = fb_update_api_get('/repos/fubiwangluo/fubiyun-theme/releases/tags/' . rawurlencode($tag), 15);
+    if (!empty($api['ok'])) {
+        $info = fb_update_parse_release($api['data'], fb_theme_version());
+        if ($info) {
+            return $info;
+        }
     }
-    $data = json_decode($body, true);
-    $info = fb_update_parse_release($data, fb_theme_version());
-    if (!$info) {
-        return ['error' => 'GitHub 返回的版本数据异常'];
+    $feed = fb_update_atom_feed();
+    if (!empty($feed['ok'])) {
+        foreach ($feed['entries'] as $entry) {
+            if (strcasecmp((string) $entry['tag'], $tag) === 0) {
+                $info = fb_update_atom_info($entry, fb_theme_version());
+                if ($info) {
+                    return $info;
+                }
+            }
+        }
     }
-    return $info;
+    return ['error' => '无法获取该版本信息' . (!empty($api['msg']) ? '：' . $api['msg'] : '')];
 }
 
 function fb_update_releases($force = false)
@@ -3925,26 +4224,39 @@ function fb_update_releases($force = false)
             return ['current' => $current, 'list' => $list];
         }
     }
-    $url = 'https://api.github.com/repos/fubiwangluo/fubiyun-theme/releases?per_page=30';
-    list($body, $status, $error) = fb_curl_request($url, 20);
-    if ($status !== 200 || !is_string($body) || $body === '') {
-        return ['error' => '无法连接 GitHub 获取版本列表' . ($error !== '' ? '：' . $error : '')];
-    }
-    $data = json_decode($body, true);
-    if (!is_array($data)) {
-        return ['error' => 'GitHub 返回的版本列表格式异常'];
-    }
+    $api = fb_update_api_get('/repos/fubiwangluo/fubiyun-theme/releases?per_page=30', 15);
     $list = [];
-    foreach ($data as $release) {
-        if (!is_array($release) || !empty($release['draft'])) {
-            continue;
+    if (!empty($api['ok']) && is_array($api['data'])) {
+        foreach ($api['data'] as $release) {
+            if (!is_array($release) || !empty($release['draft'])) {
+                continue;
+            }
+            $info = fb_update_parse_release($release, $current);
+            if (!$info) {
+                continue;
+            }
+            $info['prerelease'] = !empty($release['prerelease']);
+            $list[] = $info;
         }
-        $info = fb_update_parse_release($release, $current);
-        if (!$info) {
-            continue;
+    }
+    if (!$list) {
+        $atom = fb_update_atom_releases($current);
+        if (empty($atom['error']) && !empty($atom['list'])) {
+            $list = $atom['list'];
         }
-        $info['prerelease'] = !empty($release['prerelease']);
-        $list[] = $info;
+    }
+    if (!$list) {
+        $latest = fb_update_jsdelivr_latest($current);
+        if (empty($latest['error'])) {
+            $list = [$latest];
+        }
+    }
+    if (!$list) {
+        $detail = '';
+        if (!empty($api['msg'])) {
+            $detail = $api['msg'];
+        }
+        return ['error' => '无法连接 GitHub 获取版本列表' . ($detail !== '' ? '：' . $detail : '')];
     }
     usort($list, function ($a, $b) {
         return version_compare((string) ($b['latest'] ?? '0'), (string) ($a['latest'] ?? '0'));
@@ -4261,6 +4573,7 @@ try {
             'theme' => 'Fubiyun',
             'version' => fb_theme_version(),
             'list' => [
+                ['id' => 12, 'title' => 'Fubiyun 主题 v1.1.8 正式发布：修复 GitHub 连接失败，更新检测与下载支持镜像回退', 'create_time' => strtotime('2026-12-23 19:00:00')],
                 ['id' => 11, 'title' => 'Fubiyun 主题 v1.1.7 正式发布：新增上游已购主机同步到本站用户', 'create_time' => strtotime('2026-12-23 18:00:00')],
                 ['id' => 10, 'title' => 'Fubiyun 主题 v1.1.6 正式发布：修复上游产品列表与详情页 IP 显示', 'create_time' => strtotime('2026-12-23 12:00:00')],
                 ['id' => 9, 'title' => 'Fubiyun 主题 v1.1.5 正式发布：修复产品分组描述展示与登录注册验证码问题', 'create_time' => strtotime('2026-12-17 15:00:00')],

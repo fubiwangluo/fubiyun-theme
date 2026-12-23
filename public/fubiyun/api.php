@@ -3796,6 +3796,7 @@ try {
             'theme' => 'Fubiyun',
             'version' => fb_theme_version(),
             'list' => [
+                ['id' => 10, 'title' => 'Fubiyun 主题 v1.1.6 正式发布：修复上游产品列表与详情页 IP 显示', 'create_time' => strtotime('2026-12-23 12:00:00')],
                 ['id' => 9, 'title' => 'Fubiyun 主题 v1.1.5 正式发布：修复产品分组描述展示与登录注册验证码问题', 'create_time' => strtotime('2026-12-17 15:00:00')],
                 ['id' => 8, 'title' => 'Fubiyun 主题 v1.1.4 正式发布：支持版本回退，修复加价规则与更新页面布局', 'create_time' => strtotime('2026-12-17 11:00:00')],
                 ['id' => 7, 'title' => 'Fubiyun 主题 v1.1.3 正式发布：上游商品按分组展示，支持批量优化描述与加价', 'create_time' => strtotime('2026-12-16 19:00:00')],

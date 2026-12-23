@@ -220,11 +220,51 @@
                 this.cloudData = res.data.data.list;
                 this.countData = res.data.data;
                 this.params.total = res.data.data.count;
+                this.fillHostIps();
               }
               this.loading = false;
             })
             .catch((err) => {
               this.loading = false;
+            });
+        },
+        normalizeHostIps() {
+          (this.cloudData || []).forEach((row) => {
+            const list = [];
+            if (row.ip) list.push(row.ip);
+            if (row.assign_ip) {
+              row.assign_ip.split(",").forEach((ip) => {
+                ip = String(ip || "").trim();
+                if (ip && !list.includes(ip)) list.push(ip);
+              });
+            }
+            this.$set(row, "allIp", list);
+            if (!row.ip_num && list.length) this.$set(row, "ip_num", list.length);
+          });
+        },
+        fillHostIps() {
+          const missing = (this.cloudData || [])
+            .filter((row) => !row.ip && row.status !== "Deleted")
+            .map((row) => row.id);
+          if (!missing.length) {
+            this.normalizeHostIps();
+            return;
+          }
+          getFubiHostIps(missing)
+            .then((res) => {
+              const map = (res.data && res.data.data) || {};
+              (this.cloudData || []).forEach((row) => {
+                const info = map[String(row.id)];
+                if (!info) return;
+                if (!row.ip && info.ip) this.$set(row, "ip", info.ip);
+                if (info.assign_ip !== undefined) this.$set(row, "assign_ip", info.assign_ip);
+                if (info.ip_num !== undefined) this.$set(row, "ip_num", Number(info.ip_num) || 0);
+                if (info.all_ip && info.all_ip.length) this.$set(row, "allIp", info.all_ip);
+              });
+              this.normalizeHostIps();
+            })
+            .catch(() => {
+              this.normalizeHostIps();
             });
         },
         // 跳转产品详情

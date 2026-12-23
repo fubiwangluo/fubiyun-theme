@@ -3,6 +3,9 @@ namespace addon\fubi_console\controller\clientarea;
 
 use addon\fubi_console\logic\FubiConsoleLogic;
 use think\facade\Db;
+use app\common\model\HostModel;
+use app\common\model\HostIpModel;
+use app\common\model\UpstreamProductModel;
 
 /**
  * @title Fubiyun 控制台配置（前台，免登录）
@@ -191,5 +194,72 @@ class IndexController
             'msg'    => 'success',
             'data'   => ['list' => $rows, 'count' => count($rows)],
         ]);
+    }
+
+    /**
+     * @title 获取当前客户产品 IP（上游产品缺少本地 IP 时触发同步）
+     * @url /console/v1/fubi_console/host_ips
+     * @method GET
+     */
+    public function getHostIps()
+    {
+        $clientId = (int) get_client_id();
+        if ($clientId <= 0) {
+            return json(['status' => 401, 'msg' => '请先登录', 'data' => new \stdClass()]);
+        }
+        $idsParam = request()->param('ids', '');
+        $ids = is_array($idsParam) ? $idsParam : explode(',', (string) $idsParam);
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (!$ids) {
+            return json(['status' => 200, 'msg' => 'success', 'data' => new \stdClass()]);
+        }
+        $ids = array_slice($ids, 0, 50);
+        $hosts = HostModel::whereIn('id', $ids)
+            ->where('client_id', $clientId)
+            ->where('is_delete', 0)
+            ->field('id,product_id,status')
+            ->select()
+            ->toArray();
+        $upstreamProductIds = [];
+        if ($hosts) {
+            $upstreamProductIds = UpstreamProductModel::whereIn('product_id', array_column($hosts, 'product_id'))
+                ->column('product_id');
+            $upstreamProductIds = array_map('intval', $upstreamProductIds);
+        }
+        $out = [];
+        foreach ($hosts as $host) {
+            $hostId = (int) $host['id'];
+            $ipRow = HostIpModel::where('host_id', $hostId)->find();
+            $dedicate = trim((string) ($ipRow['dedicate_ip'] ?? ''));
+            if ($dedicate === '' && in_array((int) $host['product_id'], $upstreamProductIds, true)
+                && in_array((string) $host['status'], ['Active', 'Suspended'], true)) {
+                try {
+                    (new HostModel())->syncAccount($hostId);
+                } catch (\Throwable $e) {
+                }
+                $ipRow = HostIpModel::where('host_id', $hostId)->find();
+                $dedicate = trim((string) ($ipRow['dedicate_ip'] ?? ''));
+            }
+            $assign = trim((string) ($ipRow['assign_ip'] ?? ''));
+            $all = [];
+            if ($dedicate !== '') {
+                $all[] = $dedicate;
+            }
+            if ($assign !== '') {
+                foreach (explode(',', $assign) as $item) {
+                    $item = trim($item);
+                    if ($item !== '' && !in_array($item, $all, true)) {
+                        $all[] = $item;
+                    }
+                }
+            }
+            $out[(string) $hostId] = [
+                'ip' => $dedicate,
+                'assign_ip' => $assign,
+                'ip_num' => count($all) ?: (int) ($ipRow['ip_num'] ?? 0),
+                'all_ip' => $all,
+            ];
+        }
+        return json(['status' => 200, 'msg' => 'success', 'data' => $out]);
     }
 }

@@ -128,10 +128,52 @@
                 cache: true
               });
               $('.config-box .content').html(content);
+              this.applyHostIpToDetail();
             });
           } catch (error) {
 
           }
+        },
+        applyHostIpToDetail() {
+          getFubiHostIps([this.id])
+            .then((res) => {
+              const map = (res.data && res.data.data) || {};
+              const info = map[String(this.id)] || {};
+              const ips = (info.all_ip && info.all_ip.length) ? info.all_ip : (info.ip ? [info.ip] : []);
+              if (!ips.length) return;
+              let tries = 0;
+              const insert = () => {
+                const box = document.querySelector('.config-box .content .msg-l .l-b');
+                if (!box || !box.querySelector('.row')) {
+                  if (tries++ < 30) setTimeout(insert, 300);
+                  return;
+                }
+                const rows = box.querySelectorAll('.row');
+                for (let i = 0; i < rows.length; i++) {
+                  const label = rows[i].querySelector('.label');
+                  if (label && /^(IP|IP地址|公网IP)[：:]?$/.test(label.textContent.trim())) {
+                    return;
+                  }
+                }
+                const row = document.createElement('div');
+                row.className = 'row';
+                row.setAttribute('data-fb-ip-row', '1');
+                const label = document.createElement('div');
+                label.className = 'label';
+                label.textContent = 'IP地址：';
+                const value = document.createElement('div');
+                value.className = 'value';
+                const p = document.createElement('p');
+                p.className = 'over-text';
+                p.textContent = ips.join(', ');
+                value.appendChild(p);
+                row.appendChild(label);
+                row.appendChild(value);
+                box.insertBefore(row, box.firstChild);
+              };
+              insert();
+            })
+            .catch(() => {});
         },
         // 每页展示数改变
         sizeChange (e) {

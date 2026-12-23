@@ -26,6 +26,8 @@ Route::group('console/v1', function () {
         ->append(['_plugin' => 'fubi_console', '_controller' => 'index', '_action' => 'get_product_groups_first']);
     Route::get('fubi_console/product_groups/second', "\\addon\\fubi_console\\controller\\clientarea\\IndexController@getProductGroupsSecond")
         ->append(['_plugin' => 'fubi_console', '_controller' => 'index', '_action' => 'get_product_groups_second']);
+    Route::get('fubi_console/host_ips', "\\addon\\fubi_console\\controller\\clientarea\\IndexController@getHostIps")
+        ->append(['_plugin' => 'fubi_console', '_controller' => 'index', '_action' => 'get_host_ips']);
 })
     ->allowCrossDomain($cors)
     ->middleware(\app\http\middleware\Check::class)

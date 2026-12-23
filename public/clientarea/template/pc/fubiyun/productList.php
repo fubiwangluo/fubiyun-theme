@@ -127,11 +127,11 @@
         </el-container>
     </div>
     <!-- =======页面独有======= -->
-    <script src="/{$template_catalog}/template/{$themes}/api/product.js"></script>
+    <script src="/{$template_catalog}/template/{$themes}/api/product.js?v=20261223v1"></script>
     <script src="/{$template_catalog}/template/{$themes}/components/payDialog/payDialog.js"></script>
     <script src="/{$template_catalog}/template/{$themes}/components/pagination/pagination.js"></script>
     <script src="/{$template_catalog}/template/{$themes}/components/safeConfirm/safeConfirm.js"></script>
     <script src="/{$template_catalog}/template/{$themes}/components/batchRenewpage/batchRenewpage.js"></script>
     <script src="/{$template_catalog}/template/{$themes}/components/productFilter/productFilter.js"></script>
-    <script src="/{$template_catalog}/template/{$themes}/js/productList.js"></script>
+    <script src="/{$template_catalog}/template/{$themes}/js/productList.js?v=20261223v1"></script>
     {include file="footer"}

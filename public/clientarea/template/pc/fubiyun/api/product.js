@@ -23,3 +23,8 @@ function timeoutStatus(id) {
 function clientHost(params) {
   return Axios.get(`/client/host`, {params});
 }
+
+// 获取客户产品 IP（含上游产品 IP 同步）
+function getFubiHostIps(ids) {
+  return Axios.get(`/fubi_console/host_ips`, { params: { ids: Array.isArray(ids) ? ids.join(",") : ids } });
+}

@@ -57,7 +57,7 @@
   <script src="/{$template_catalog}/template/{$themes}/components/resetAuth/resetAuth.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/renewDialog/renewDialog.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/unsubscribe/unsubscribe.js"></script>
-  <script src="/{$template_catalog}/template/{$themes}/api/product.js"></script>
-  <script src="/{$template_catalog}/template/{$themes}/js/productdetail.js?v={$system_version}"></script>
+  <script src="/{$template_catalog}/template/{$themes}/api/product.js?v=20261223v1"></script>
+  <script src="/{$template_catalog}/template/{$themes}/js/productdetail.js?v={$system_version}&fb=20261223v1"></script>
 
   {include file="footer"}

@@ -3729,6 +3729,422 @@ function fb_upstream_batch_markup($params)
 /* 主题在线升级                                                       */
 /* ------------------------------------------------------------------ */
 
+function fb_plugin_module_valid($module)
+{
+    return in_array((string) $module, ['certification', 'sms'], true);
+}
+
+function fb_plugin_dir_path($module)
+{
+    global $FB_ROOT;
+    return rtrim((string) $FB_ROOT, '/') . '/public/plugins/' . $module;
+}
+
+function fb_plugin_resolve_dir($module, $name)
+{
+    $base = fb_plugin_dir_path($module);
+    if (!is_dir($base)) {
+        return '';
+    }
+    $candidates = [
+        $base . '/' . strtolower((string) $name),
+        $base . '/' . (string) $name,
+    ];
+    foreach ($candidates as $candidate) {
+        if (is_dir($candidate)) {
+            return $candidate;
+        }
+    }
+    $entries = @scandir($base);
+    if (is_array($entries)) {
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            if (strcasecmp($entry, (string) $name) === 0 && is_dir($base . '/' . $entry)) {
+                return $base . '/' . $entry;
+            }
+        }
+    }
+    return '';
+}
+
+function fb_plugin_config_schema($module, $name)
+{
+    $dir = fb_plugin_resolve_dir($module, $name);
+    if ($dir === '') {
+        return [];
+    }
+    $file = $dir . '/config.php';
+    if (!is_file($file)) {
+        return [];
+    }
+    try {
+        $schema = include $file;
+    } catch (\Throwable $e) {
+        return [];
+    }
+    return is_array($schema) ? $schema : [];
+}
+
+function fb_plugin_main_file($module, $name)
+{
+    $dir = fb_plugin_resolve_dir($module, $name);
+    if ($dir === '') {
+        return '';
+    }
+    $entries = @scandir($dir);
+    if (!is_array($entries)) {
+        return '';
+    }
+    foreach ($entries as $entry) {
+        if ($entry === '.' || $entry === '..') {
+            continue;
+        }
+        $file = $dir . '/' . $entry;
+        if (is_file($file) && preg_match('/\.php$/i', $entry)) {
+            $src = @file_get_contents($file);
+            if (is_string($src) && strpos($src, 'public $info') !== false) {
+                return $file;
+            }
+        }
+    }
+    return '';
+}
+
+function fb_plugin_info_from_dir($module, $dir)
+{
+    $name = basename($dir);
+    $info = [
+        'name' => ucfirst($name),
+        'title' => $name,
+        'description' => '',
+        'author' => '',
+        'author_url' => '',
+        'version' => '',
+        'help_url' => '',
+        'description_url' => '',
+        'status' => 3,
+        'url' => '',
+        'module' => $module,
+        'order' => 0,
+        'config' => '',
+    ];
+    $entries = @scandir($dir);
+    if (is_array($entries)) {
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $file = $dir . '/' . $entry;
+            if (!is_file($file) || !preg_match('/\.php$/i', $entry)) {
+                continue;
+            }
+            $src = @file_get_contents($file);
+            if (!is_string($src) || strpos($src, 'public $info') === false) {
+                continue;
+            }
+            foreach (['name', 'title', 'description', 'author', 'author_url', 'version', 'help_url', 'description_url'] as $key) {
+                if (preg_match('/[\'"]' . preg_quote($key, '/') . '[\'"]\s*=>\s*[\'"]([^\'"]*)[\'"]/i', $src, $m)) {
+                    $info[$key] = stripslashes($m[1]);
+                }
+            }
+            break;
+        }
+    }
+    return $info;
+}
+
+function fb_plugin_type_text($module, $name, $dir = '')
+{
+    if ($dir === '') {
+        $dir = fb_plugin_resolve_dir($module, $name);
+    }
+    if ($dir === '') {
+        return '';
+    }
+    $mainFile = '';
+    $entries = @scandir($dir);
+    if (is_array($entries)) {
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $file = $dir . '/' . $entry;
+            if (is_file($file) && preg_match('/\.php$/i', $entry)) {
+                $src = @file_get_contents($file);
+                if (is_string($src) && strpos($src, 'public $info') !== false) {
+                    $mainFile = $file;
+                    break;
+                }
+            }
+        }
+    }
+    $src = $mainFile !== '' ? (string) @file_get_contents($mainFile) : '';
+    if ($module === 'sms') {
+        $types = [];
+        if (stripos($src, 'function sendCnSms') !== false) {
+            $types[] = '国内';
+        }
+        if (stripos($src, 'function sendGlobalSms') !== false) {
+            $types[] = '国际';
+        }
+        return implode(' / ', $types);
+    }
+    if ($module === 'certification') {
+        $types = [];
+        if (preg_match('/function\s+' . preg_quote($name, '/') . 'Person\s*\(/i', $src)) {
+            $types[] = '个人';
+        }
+        if (preg_match('/function\s+' . preg_quote($name, '/') . 'Company\s*\(/i', $src)) {
+            $types[] = '企业';
+        }
+        return implode(' / ', $types);
+    }
+    return '';
+}
+
+function fb_plugin_format_row($row, $module)
+{
+    $dir = fb_plugin_resolve_dir($module, $row['name']);
+    return [
+        'id' => (int) ($row['id'] ?? 0),
+        'module' => (string) ($row['module'] ?? $module),
+        'name' => (string) ($row['name'] ?? ''),
+        'title' => (string) ($row['title'] ?? ''),
+        'description' => (string) ($row['description'] ?? ''),
+        'author' => (string) ($row['author'] ?? ''),
+        'author_url' => (string) ($row['author_url'] ?? ''),
+        'version' => (string) ($row['version'] ?? ''),
+        'status' => (int) ($row['status'] ?? 0),
+        'help_url' => (string) ($row['help_url'] ?? ''),
+        'description_url' => (string) ($row['description_url'] ?? ''),
+        'type_text' => fb_plugin_type_text($module, $row['name'], $dir),
+        'has_config' => is_file($dir . '/config.php'),
+    ];
+}
+
+function fb_plugin_list($module)
+{
+    $module = (string) $module;
+    if (!fb_plugin_module_valid($module)) {
+        fb_json(400, '不支持的接口模块');
+    }
+    $rows = fb_all('SELECT * FROM `idcsmart_plugin` WHERE `module`=? ORDER BY `order` ASC, `id` ASC', [$module]);
+    $list = [];
+    $seen = [];
+    foreach ($rows as $row) {
+        $seen[strtolower((string) $row['name'])] = true;
+        $list[] = fb_plugin_format_row($row, $module);
+    }
+    $base = fb_plugin_dir_path($module);
+    if (is_dir($base)) {
+        $entries = @scandir($base);
+        if (is_array($entries)) {
+            foreach ($entries as $entry) {
+                if ($entry === '.' || $entry === '..' || !is_dir($base . '/' . $entry)) {
+                    continue;
+                }
+                if (isset($seen[strtolower($entry)])) {
+                    continue;
+                }
+                $info = fb_plugin_info_from_dir($module, $base . '/' . $entry);
+                $info['type_text'] = fb_plugin_type_text($module, $info['name'], $base . '/' . $entry);
+                $info['has_config'] = is_file($base . '/' . $entry . '/config.php');
+                $list[] = $info;
+            }
+        }
+    }
+    return ['list' => $list, 'count' => count($list), 'module' => $module];
+}
+
+function fb_plugin_detail_data($module, $name)
+{
+    $row = fb_one('SELECT * FROM `idcsmart_plugin` WHERE `module`=? AND `name`=? LIMIT 1', [$module, $name]);
+    if (!$row) {
+        return null;
+    }
+    $schema = fb_plugin_config_schema($module, $name);
+    $saved = json_decode((string) ($row['config'] ?? ''), true);
+    if (!is_array($saved)) {
+        $saved = [];
+    }
+    $config = [];
+    foreach ($schema as $key => $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $field = [
+            'field' => (string) $key,
+            'title' => (string) ($item['title'] ?? $key),
+            'type' => (string) ($item['type'] ?? 'text'),
+            'value' => $item['value'] ?? '',
+            'tip' => (string) ($item['tip'] ?? ''),
+            'options' => is_array($item['options'] ?? null) ? $item['options'] : [],
+        ];
+        if (!empty($item['attribute'])) {
+            $field['attribute'] = (string) $item['attribute'];
+        }
+        if (!empty($item['size'])) {
+            $field['size'] = (int) $item['size'];
+        }
+        if (!empty($item['write_only'])) {
+            $field['write_only'] = 1;
+        }
+        if ($field['type'] === 'display') {
+            $field['value'] = (string) ($item['value'] ?? '');
+        } elseif (array_key_exists($key, $saved)) {
+            $field['value'] = htmlspecialchars_decode((string) $saved[$key], ENT_QUOTES);
+            if ($field['type'] === 'pull_sign' && $field['value'] !== '') {
+                $field['type'] = 'text';
+                unset($field['attribute']);
+            }
+        }
+        if (!empty($field['write_only'])) {
+            $field['value'] = '';
+        }
+        $config[] = $field;
+    }
+    $out = fb_plugin_format_row($row, $module);
+    $out['config'] = $config;
+    return $out;
+}
+
+function fb_plugin_detail($module, $name)
+{
+    $module = (string) $module;
+    if (!fb_plugin_module_valid($module)) {
+        fb_json(400, '不支持的接口模块');
+    }
+    $plugin = fb_plugin_detail_data($module, $name);
+    if (!$plugin) {
+        fb_json(404, '接口插件不存在');
+    }
+    return ['plugin' => $plugin];
+}
+
+function fb_clear_plugin_cache()
+{
+    global $FB_ROOT;
+    $keys = ['system_plugin_list', 'system_plugin_hooks_v2', 'system_plugin_lang_zh-cn', 'system_plugin_lang_en-us', 'system_plugin_lang_zh-hk'];
+    foreach ($keys as $key) {
+        $file = rtrim((string) $FB_ROOT, '/') . '/runtime/cache/' . substr(md5($key), 0, 2) . '/' . substr(md5($key), 2) . '.php';
+        if (is_file($file)) {
+            @unlink($file);
+        }
+    }
+}
+
+function fb_plugin_save_config($module, $name, $params)
+{
+    $module = (string) $module;
+    if (!fb_plugin_module_valid($module)) {
+        fb_json(400, '不支持的接口模块');
+    }
+    $row = fb_one('SELECT * FROM `idcsmart_plugin` WHERE `module`=? AND `name`=? LIMIT 1', [$module, $name]);
+    if (!$row) {
+        fb_json(404, '接口插件不存在');
+    }
+    $incoming = fb_param($params, 'config', []);
+    if (!is_array($incoming)) {
+        fb_json(400, '配置参数格式错误');
+    }
+    $schema = fb_plugin_config_schema($module, $name);
+    $stored = json_decode((string) ($row['config'] ?? ''), true);
+    if (!is_array($stored)) {
+        $stored = [];
+    }
+    $newConfig = $stored;
+    $allowedFields = [];
+    foreach ($schema as $key => $item) {
+        if (!is_array($item) || ($item['type'] ?? '') === 'display') {
+            continue;
+        }
+        $allowedFields[$key] = $item;
+    }
+    foreach ($allowedFields as $key => $item) {
+        $type = (string) ($item['type'] ?? 'text');
+        $hasValue = array_key_exists($key, $incoming);
+        if (!$hasValue) {
+            continue;
+        }
+        $value = $incoming[$key];
+        if (!empty($item['write_only']) && $value === '') {
+            continue;
+        }
+        if (in_array($type, ['select', 'radio'], true)) {
+            $options = is_array($item['options'] ?? null) ? $item['options'] : [];
+            if ($options && !in_array((string) $value, array_map('strval', array_keys($options)), true)) {
+                fb_json(400, '配置项 ' . $key . ' 的值不在允许范围内');
+            }
+        } elseif ($type === 'checkbox') {
+            $options = is_array($item['options'] ?? null) ? $item['options'] : [];
+            $values = is_array($value) ? $value : [$value];
+            if ($options) {
+                foreach ($values as $v) {
+                    if (!in_array((string) $v, array_map('strval', array_keys($options)), true)) {
+                        fb_json(400, '配置项 ' . $key . ' 的值不在允许范围内');
+                    }
+                }
+            }
+            $value = $values;
+        } elseif ($type === 'pull_sign') {
+            if ((string) $value === '') {
+                continue;
+            }
+            $value = (string) $value;
+        } elseif (is_array($value)) {
+            $value = json_encode($value, JSON_UNESCAPED_UNICODE);
+        } else {
+            $value = (string) $value;
+        }
+        $newConfig[$key] = $value;
+    }
+    $now = time();
+    fb_update('idcsmart_plugin', [
+        'config' => json_encode($newConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        'update_time' => $now,
+    ], '`id`=?', [(int) $row['id']]);
+    fb_clear_plugin_cache();
+    $plugin = fb_plugin_detail_data($module, $name);
+    fb_json(200, '配置已保存', ['plugin' => $plugin]);
+}
+
+function fb_plugin_set_status($module, $name, $status)
+{
+    $module = (string) $module;
+    if (!fb_plugin_module_valid($module)) {
+        fb_json(400, '不支持的接口模块');
+    }
+    $row = fb_one('SELECT * FROM `idcsmart_plugin` WHERE `module`=? AND `name`=? LIMIT 1', [$module, $name]);
+    if (!$row) {
+        fb_json(404, '接口插件不存在');
+    }
+    $status = (int) $status ? 1 : 0;
+    $current = (int) ($row['status'] ?? 0);
+    if ($current === 3) {
+        fb_json(400, '该接口插件尚未安装');
+    }
+    if ($current === $status) {
+        fb_json(400, '状态未变化');
+    }
+    if ($module === 'sms' && $name === 'Idcsmart' && $status === 0) {
+        fb_json(400, '智简魔方官方短信接口不能禁用');
+    }
+    $now = time();
+    fb_update('idcsmart_plugin', ['status' => $status, 'update_time' => $now], '`id`=?', [(int) $row['id']]);
+    try {
+        $hasHookTable = fb_one("SHOW TABLES LIKE 'idcsmart_plugin_hook'");
+        if ($hasHookTable) {
+            fb_exec('UPDATE `idcsmart_plugin_hook` SET `status`=? WHERE `plugin`=?', [$status, $name]);
+        }
+    } catch (\Throwable $e) {
+    }
+    fb_clear_plugin_cache();
+    $plugin = fb_plugin_detail_data($module, $name);
+    fb_json(200, $status ? '已启用' : '已禁用', ['plugin' => $plugin]);
+}
+
 function fb_theme_version()
 {
     global $FB_ROOT;
@@ -4573,6 +4989,8 @@ try {
             'theme' => 'Fubiyun',
             'version' => fb_theme_version(),
             'list' => [
+                ['id' => 14, 'title' => 'Fubiyun 主题 v1.2.0 正式发布：新增阿里云短信接口插件，支持新版 OpenAPI 签名与模板管理', 'create_time' => strtotime('2026-12-29 21:00:00')],
+                ['id' => 13, 'title' => 'Fubiyun 主题 v1.1.9 正式发布：独立控制台新增接口管理，支持实名认证接口与短信接口配置', 'create_time' => strtotime('2026-12-29 18:00:00')],
                 ['id' => 12, 'title' => 'Fubiyun 主题 v1.1.8 正式发布：修复 GitHub 连接失败，更新检测与下载支持镜像回退', 'create_time' => strtotime('2026-12-23 19:00:00')],
                 ['id' => 11, 'title' => 'Fubiyun 主题 v1.1.7 正式发布：新增上游已购主机同步到本站用户', 'create_time' => strtotime('2026-12-23 18:00:00')],
                 ['id' => 10, 'title' => 'Fubiyun 主题 v1.1.6 正式发布：修复上游产品列表与详情页 IP 显示', 'create_time' => strtotime('2026-12-23 12:00:00')],
@@ -4874,6 +5292,22 @@ try {
     }
     if (preg_match('#^/product/(\d+)/(\d+)$#', $FB_PATH, $m) && $FB_METHOD === 'PUT') {
         fb_product_hidden((int) $m[1], (int) $m[2] ? 1 : 0);
+    }
+
+    /* ---- 接口管理（实名认证 / 短信接口） ---- */
+    if (preg_match('#^/plugin/(certification|sms)$#', $FB_PATH, $m) && $FB_METHOD === 'GET') {
+        fb_json(200, 'success', fb_plugin_list($m[1]));
+    }
+    if (preg_match('#^/plugin/(certification|sms)/([A-Za-z0-9_]+)/([01])$#', $FB_PATH, $m) && $FB_METHOD === 'PUT') {
+        fb_plugin_set_status($m[1], $m[2], (int) $m[3]);
+    }
+    if (preg_match('#^/plugin/(certification|sms)/([A-Za-z0-9_]+)$#', $FB_PATH, $m)) {
+        if ($FB_METHOD === 'GET') {
+            fb_json(200, 'success', fb_plugin_detail($m[1], $m[2]));
+        }
+        if ($FB_METHOD === 'PUT') {
+            fb_plugin_save_config($m[1], $m[2], $FB_PARAMS);
+        }
     }
 
     /* ---- 供应商 / 上游 ---- */

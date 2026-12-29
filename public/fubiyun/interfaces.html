@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('fb-embed');</script>
+  <title>接口管理 - Fubiyun 控制台</title>
+  <link rel="icon" href="/fubiyun/favicon.svg">
+  <style>
+    :root {
+      --primary: #1677ff;
+      --primary-deep: #095ff0;
+      --ink: #1c2330;
+      --muted: #667085;
+      --line: #e6eaf2;
+      --bg: #f4f6fb;
+      --card: #fff;
+      --danger: #e5484d;
+      --green: #12a06a;
+      --orange: #d97706;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; }
+    .fb-embed .topbar { display: none !important; }
+    .fb-embed .wrap { margin-top: 0; max-width: none; padding: 12px 14px 24px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      height: 64px; padding: 0 24px;
+      background: rgba(255,255,255,.88); border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; }
+    .brand span { color: var(--muted); font-size: 13px; font-weight: 400; }
+    .back {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 13px;
+    }
+    .back:hover { border-color: rgba(22,119,255,.4); color: var(--primary); }
+    .wrap { max-width: 1280px; margin: 24px auto 60px; padding: 0 20px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 38px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab:hover { color: var(--ink); }
+    .tab.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .card {
+      padding: 20px 22px; margin-bottom: 16px;
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(31,55,110,.05);
+    }
+    .info {
+      display: flex; gap: 8px; align-items: flex-start;
+      padding: 11px 14px; margin-bottom: 14px; border-radius: 10px;
+      background: #f0f7ff; color: #31527d; font-size: 12px; line-height: 1.7;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .toolbar .spacer { flex: 1; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: rgba(22,119,255,.4); color: var(--primary); }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: var(--primary-deep); color: #fff; }
+    .btn.danger { color: var(--danger); }
+    .btn.danger:hover { border-color: rgba(229,72,77,.4); color: var(--danger); }
+    .btn.sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn:disabled:hover { border-color: var(--line); color: var(--ink); }
+    .btn.primary:disabled:hover { background: var(--primary); color: #fff; }
+    .muted { color: var(--muted); }
+    .empty { padding: 40px 20px; color: var(--muted); font-size: 13px; text-align: center; }
+    .loading { padding: 32px 20px; color: var(--muted); font-size: 13px; text-align: center; }
+    .table-wrap { overflow-x: auto; }
+    table.table { width: 100%; border-collapse: collapse; }
+    table.table th, table.table td { padding: 10px 12px; border-bottom: 1px solid #eef2f7; text-align: left; vertical-align: middle; font-size: 13px; }
+    table.table th { color: var(--muted); font-size: 12px; font-weight: 600; background: #fff; white-space: nowrap; }
+    table.table tr:last-child td { border-bottom: 0; }
+    table.table tbody tr:hover { background: #fafcff; }
+    .pname { font-weight: 600; color: var(--ink); }
+    .pdesc { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .badge {
+      display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .badge-green { background: #eafaf2; color: #0e8f5f; }
+    .badge-blue { background: #eef5ff; color: #1677ff; }
+    .badge-gray { background: #f1f5f9; color: #64748b; }
+    .badge-orange { background: #fff7ed; color: #c2410c; }
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(15,23,42,.42); backdrop-filter: blur(2px);
+    }
+    .modal {
+      width: min(720px, 100%); max-height: calc(100vh - 40px); overflow: auto;
+      background: #fff; border-radius: 16px; box-shadow: 0 24px 70px rgba(15,23,42,.22);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+    .modal-head h3 { margin: 0; font-size: 16px; }
+    .modal-close { width: 28px; height: 28px; border: 0; border-radius: 8px; background: #f5f7fb; color: var(--muted); font-size: 18px; cursor: pointer; }
+    .modal-body { padding: 18px 20px; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px 18px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; margin-bottom: 6px; color: #475467; font-size: 12px; font-weight: 600; }
+    .field .input, .field .select, .field textarea { width: 100%; }
+    .input, .select {
+      height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; color: var(--ink); font-size: 13px; outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,119,255,.08); }
+    .field textarea {
+      min-height: 92px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px;
+      font-size: 13px; line-height: 1.65; resize: vertical; outline: none;
+    }
+    .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,119,255,.08); }
+    .field .hint { margin-top: 5px; color: #98a2b3; font-size: 11px; line-height: 1.6; }
+    .field .tip-text { color: #b45309; font-size: 12px; line-height: 1.6; }
+    .radio-list, .check-list { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 4px 0; }
+    .radio-list label, .check-list label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; color: var(--ink); font-size: 13px; cursor: pointer; }
+    .toast {
+      position: fixed; left: 50%; bottom: 40px; z-index: 200;
+      padding: 10px 18px; border-radius: 10px; background: #1f2937; color: #fff;
+      font-size: 13px; box-shadow: 0 12px 32px rgba(0,0,0,.22);
+      opacity: 0; transform: translate(-50%, 12px); pointer-events: none; transition: all .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: #dc2626; }
+    .toast.success { background: #14a06a; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/fubiyun/favicon.svg" alt="">
+      Fubiyun 控制台 <span>/ 接口管理</span>
+    </div>
+    <a class="back" href="/fubiyun/">← 返回控制台</a>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs">
+      <button type="button" class="tab is-active" data-tab="certification">实名认证接口</button>
+      <button type="button" class="tab" data-tab="sms">短信接口</button>
+    </div>
+
+    <section class="card">
+      <div class="info">
+        <span>这里管理 ZJMF 已安装的实名认证接口和短信接口，可以修改接口参数、启用或禁用接口。配置保存后立即写入插件配置，并清理插件缓存。</span>
+      </div>
+      <div class="toolbar">
+        <span class="muted" id="listSummary">—</span>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="btnRefresh">刷新</button>
+      </div>
+      <div id="pluginList"></div>
+    </section>
+  </main>
+
+  <div class="modal-mask" id="configModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="configTitle">接口配置</h3>
+        <button type="button" class="modal-close" id="btnConfigClose">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="configFields"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="btnConfigCancel">取消</button>
+        <button type="button" class="btn primary" id="btnConfigSave">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var apiBase = '';
+      var state = {
+        tab: 'certification',
+        list: [],
+        loading: false,
+        current: null,
+        currentSchema: [],
+        saving: false
+      };
+
+      function $(id) { return document.getElementById(id); }
+      function esc(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function toast(msg, type) {
+        var el = $('toast');
+        el.textContent = msg;
+        el.className = 'toast show' + (type ? ' ' + type : '');
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(function () { el.className = 'toast'; }, 3200);
+      }
+      function getToken() {
+        try {
+          var raw = localStorage.getItem('SOY_token');
+          if (!raw) return '';
+          var token = JSON.parse(raw);
+          return typeof token === 'string' ? token : '';
+        } catch (e) { return ''; }
+      }
+      function api(path, options) {
+        options = options || {};
+        var headers = { Accept: 'application/json' };
+        var token = getToken();
+        if (token) headers.Authorization = 'Bearer ' + token;
+        if (options.body && typeof options.body === 'string') headers['Content-Type'] = 'application/json';
+        return fetch(apiBase + path, {
+          method: options.method || 'GET',
+          credentials: 'include',
+          cache: 'no-store',
+          headers: headers,
+          body: options.body
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) === 401 || Number(data.status) === 403) {
+              throw new Error('登录已失效，请返回控制台重新登录后再试');
+            }
+            if (Number(data.status) !== 200) throw new Error(data.msg || '请求失败');
+            return data;
+          });
+        });
+      }
+
+      function statusBadge(status) {
+        if (Number(status) === 1) return '<span class="badge badge-green">已启用</span>';
+        if (Number(status) === 0) return '<span class="badge badge-gray">已禁用</span>';
+        return '<span class="badge badge-orange">未安装</span>';
+      }
+
+      function renderList() {
+        var box = $('pluginList');
+        if (state.loading) {
+          box.innerHTML = '<div class="loading">正在加载接口列表…</div>';
+          $('listSummary').textContent = '加载中…';
+          return;
+        }
+        var title = state.tab === 'certification' ? '实名认证接口' : '短信接口';
+        $('listSummary').textContent = title + '：共 ' + state.list.length + ' 个';
+        if (!state.list.length) {
+          box.innerHTML = '<div class="empty">没有找到接口插件</div>';
+          return;
+        }
+        var html = '<div class="table-wrap"><table class="table"><thead><tr>';
+        html += '<th style="width:70px;">ID</th><th>接口名称</th><th>类型 / 方向</th><th>作者</th><th style="width:90px;">版本</th><th style="width:100px;">状态</th><th style="width:180px;">操作</th>';
+        html += '</tr></thead><tbody>';
+        state.list.forEach(function (item, idx) {
+          var status = Number(item.status);
+          var typeText = item.type_text || (state.tab === 'sms' ? '—' : '—');
+          var op = '';
+          if (status !== 3) {
+            op += '<button type="button" class="btn sm primary js-config" data-idx="' + idx + '">配置</button> ';
+          }
+          if (status === 1) {
+            var cannotDisable = state.tab === 'sms' && item.name === 'Idcsmart';
+            op += '<button type="button" class="btn sm js-status" data-idx="' + idx + '" data-status="0"' + (cannotDisable ? ' disabled title="官方短信接口不能禁用"' : '') + '>' + (cannotDisable ? '不可禁用' : '禁用') + '</button>';
+          } else if (status === 0) {
+            op += '<button type="button" class="btn sm js-status" data-idx="' + idx + '" data-status="1">启用</button>';
+          } else {
+            op += '<span class="muted">—</span>';
+          }
+          html += '<tr>';
+          html += '<td>' + Number(item.id || 0) + '</td>';
+          html += '<td><div class="pname">' + esc(item.title || item.name || '') + '</div>' + (item.description ? '<div class="pdesc">' + esc(item.description) + '</div>' : '') + '</td>';
+          html += '<td>' + esc(typeText || '—') + '</td>';
+          html += '<td>' + esc(item.author || '—') + '</td>';
+          html += '<td>' + esc(item.version || '—') + '</td>';
+          html += '<td>' + statusBadge(status) + '</td>';
+          html += '<td><div style="display:flex;gap:6px;flex-wrap:wrap;">' + op + '</div></td>';
+          html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+        box.innerHTML = html;
+      }
+
+      function loadList() {
+        state.loading = true;
+        renderList();
+        return api('/plugin/' + state.tab).then(function (res) {
+          state.list = (res.data && res.data.list) || [];
+          state.loading = false;
+          renderList();
+        }).catch(function (err) {
+          state.loading = false;
+          state.list = [];
+          renderList();
+          toast(err.message || '加载接口列表失败', 'error');
+        });
+      }
+
+      function switchTab(tab) {
+        state.tab = tab;
+        document.querySelectorAll('.tab').forEach(function (btn) {
+          btn.classList.toggle('is-active', btn.getAttribute('data-tab') === tab);
+        });
+        state.list = [];
+        loadList();
+      }
+
+      function normalizeOptions(options) {
+        var out = [];
+        if (!options) return out;
+        Object.keys(options).forEach(function (key) {
+          out.push({ value: key, label: String(options[key]) });
+        });
+        return out;
+      }
+
+      function renderConfigFields(schema) {
+        var html = '';
+        schema.forEach(function (item) {
+          if (item.type === 'tip' || item.type === 'display') {
+            html += '<div class="field"><div class="tip-text">' + esc(item.value || '') + '</div></div>';
+            return;
+          }
+          html += '<div class="field">';
+          html += '<label>' + esc(item.title || item.field) + '</label>';
+          var value = item.value == null ? '' : item.value;
+          if (item.type === 'select') {
+            var opts = normalizeOptions(item.options);
+            html += '<select class="select" data-field="' + esc(item.field) + '">';
+            opts.forEach(function (o) {
+              html += '<option value="' + esc(o.value) + '"' + (String(value) === String(o.value) ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+            });
+            html += '</select>';
+          } else if (item.type === 'radio') {
+            var radios = normalizeOptions(item.options);
+            html += '<div class="radio-list" data-field-radio="' + esc(item.field) + '">';
+            radios.forEach(function (o) {
+              html += '<label><input type="radio" name="cfg_' + esc(item.field) + '" value="' + esc(o.value) + '"' + (String(value) === String(o.value) ? ' checked' : '') + '> ' + esc(o.label) + '</label>';
+            });
+            html += '</div>';
+          } else if (item.type === 'checkbox') {
+            var checks = normalizeOptions(item.options);
+            var selected = Array.isArray(value) ? value.map(String) : [String(value)];
+            html += '<div class="check-list" data-field-checkbox="' + esc(item.field) + '">';
+            checks.forEach(function (o) {
+              html += '<label><input type="checkbox" value="' + esc(o.value) + '"' + (selected.indexOf(String(o.value)) >= 0 ? ' checked' : '') + '> ' + esc(o.label) + '</label>';
+            });
+            html += '</div>';
+          } else if (item.type === 'textarea') {
+            html += '<textarea data-field="' + esc(item.field) + '" placeholder="' + esc(item.tip || item.title || '') + '">' + esc(value) + '</textarea>';
+          } else if (item.type === 'password') {
+            html += '<input class="input" type="password" data-field="' + esc(item.field) + '" value="' + esc(value) + '" placeholder="' + esc(item.tip || item.title || '') + '"' + (item.attribute === 'disabled' ? ' disabled' : '') + '>';
+          } else if (item.type === 'pull_sign') {
+            html += '<input class="input" type="text" data-field="' + esc(item.field) + '" value="' + esc(value) + '" placeholder="' + esc(item.tip || '短信签名') + '">';
+          } else {
+            html += '<input class="input" type="text" data-field="' + esc(item.field) + '" value="' + esc(value) + '" placeholder="' + esc(item.tip || item.title || '') + '"' + (item.attribute === 'disabled' ? ' disabled' : '') + '>';
+          }
+          if (item.tip) {
+            html += '<div class="hint">' + esc(item.tip) + '</div>';
+          }
+          html += '</div>';
+        });
+        if (state.current && state.current.description_url) {
+          html += '<div class="field"><a href="' + esc(state.current.description_url) + '" target="_blank" rel="noopener">查看接口配置说明</a></div>';
+        }
+        $('configFields').innerHTML = html || '<div class="empty">该接口没有可配置项</div>';
+      }
+
+      function openConfig(idx) {
+        var item = state.list[idx];
+        if (!item) return;
+        api('/plugin/' + state.tab + '/' + encodeURIComponent(item.name)).then(function (res) {
+          var plugin = (res.data && res.data.plugin) || null;
+          if (!plugin) {
+            toast('接口插件不存在', 'error');
+            return;
+          }
+          state.current = plugin;
+          state.currentSchema = plugin.config || [];
+          $('configTitle').textContent = '配置 - ' + (plugin.title || plugin.name);
+          renderConfigFields(state.currentSchema);
+          $('configModal').hidden = false;
+        }).catch(function (err) {
+          toast(err.message || '加载配置失败', 'error');
+        });
+      }
+
+      function collectConfig() {
+        var payload = {};
+        var fields = $('configFields');
+        state.currentSchema.forEach(function (item) {
+          if (item.type === 'tip' || item.type === 'display') return;
+          var field = item.field;
+          if (item.type === 'radio') {
+            var checked = fields.querySelector('input[name="cfg_' + field.replace(/"/g, '\\"') + '"]:checked');
+            payload[field] = checked ? checked.value : '';
+          } else if (item.type === 'checkbox') {
+            var boxes = fields.querySelectorAll('[data-field-checkbox="' + field + '"] input[type="checkbox"]:checked');
+            var values = [];
+            boxes.forEach(function (b) { values.push(b.value); });
+            payload[field] = values;
+          } else {
+            var el = fields.querySelector('[data-field="' + field + '"]');
+            if (el) {
+              if (el.disabled) return;
+              payload[field] = el.value;
+            }
+          }
+        });
+        return payload;
+      }
+
+      function saveConfig() {
+        if (!state.current || state.saving) return;
+        var btn = $('btnConfigSave');
+        state.saving = true;
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        var body = { config: collectConfig() };
+        api('/plugin/' + state.tab + '/' + encodeURIComponent(state.current.name), {
+          method: 'PUT',
+          body: JSON.stringify(body)
+        }).then(function () {
+          toast('配置已保存', 'success');
+          $('configModal').hidden = true;
+          return loadList();
+        }).catch(function (err) {
+          toast(err.message || '保存失败', 'error');
+        }).then(function () {
+          state.saving = false;
+          btn.disabled = false;
+          btn.textContent = '保存配置';
+        });
+      }
+
+      function toggleStatus(idx, status) {
+        var item = state.list[idx];
+        if (!item) return;
+        var label = Number(status) === 1 ? '启用' : '禁用';
+        if (!window.confirm('确定' + label + '接口「' + (item.title || item.name) + '」吗？')) return;
+        api('/plugin/' + state.tab + '/' + encodeURIComponent(item.name) + '/' + Number(status), {
+          method: 'PUT',
+          body: JSON.stringify({})
+        }).then(function () {
+          toast('已' + label, 'success');
+          return loadList();
+        }).catch(function (err) {
+          toast(err.message || '操作失败', 'error');
+        });
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.tab').forEach(function (btn) {
+          btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+        });
+        $('btnRefresh').addEventListener('click', loadList);
+        $('pluginList').addEventListener('click', function (e) {
+          var cfg = e.target.closest ? e.target.closest('.js-config') : null;
+          if (cfg) {
+            openConfig(Number(cfg.getAttribute('data-idx')));
+            return;
+          }
+          var st = e.target.closest ? e.target.closest('.js-status') : null;
+          if (st && !st.disabled) {
+            toggleStatus(Number(st.getAttribute('data-idx')), Number(st.getAttribute('data-status')));
+          }
+        });
+        $('btnConfigClose').addEventListener('click', function () { $('configModal').hidden = true; });
+        $('btnConfigCancel').addEventListener('click', function () { $('configModal').hidden = true; });
+        $('btnConfigSave').addEventListener('click', saveConfig);
+        $('configModal').addEventListener('click', function (e) {
+          if (e.target === $('configModal')) $('configModal').hidden = true;
+        });
+      }
+
+      bindEvents();
+
+      fetch('bootstrap.php?format=json', { cache: 'no-store' })
+        .then(function (res) { return res.json(); })
+        .then(function (cfg) {
+          if (!cfg || !cfg.ok) throw new Error('系统未安装或配置读取失败');
+          apiBase = cfg.apiBase;
+          return loadList();
+        })
+        .catch(function (err) {
+          $('pluginList').innerHTML = '<div class="empty">' + esc(err.message || '初始化失败') + '</div>';
+        });
+    })();
+  </script>
+</body>
+</html>

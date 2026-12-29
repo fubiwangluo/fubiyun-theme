@@ -18,10 +18,16 @@ return [
         'write_only' => 1,
     ],
     'sign' => [
-        'title' => '短信签名',
+        'title' => '国内短信签名',
         'type'  => 'text',
         'value' => '',
         'tip'   => '阿里云短信控制台已审核通过的签名，例如：伏笔云',
+    ],
+    'global_sign' => [
+        'title' => '国际短信签名',
+        'type'  => 'text',
+        'value' => '',
+        'tip'   => '可选；国际/港澳台短信签名，留空时使用国内短信签名',
     ],
     'template_code_map' => [
         'title' => '模板映射',

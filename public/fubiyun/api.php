@@ -4035,6 +4035,158 @@ function fb_clear_plugin_cache()
     }
 }
 
+function fb_plugin_aliyun_call($method, $params = [])
+{
+    $module = 'sms';
+    $name = 'Aliyunnew';
+    $dir = fb_plugin_resolve_dir($module, $name);
+    if ($dir === '') {
+        return ['ok' => false, 'error' => '阿里云短信插件不存在'];
+    }
+    $apiFile = $dir . '/AliyunApi.php';
+    if (!is_file($apiFile)) {
+        return ['ok' => false, 'error' => '阿里云短信 API 客户端不存在'];
+    }
+    if (!class_exists('sms\\aliyunnew\\AliyunApi')) {
+        require_once $apiFile;
+    }
+    if (!class_exists('sms\\aliyunnew\\AliyunApi')) {
+        return ['ok' => false, 'error' => '阿里云短信 API 客户端类不存在'];
+    }
+    $config = fb_plugin_aliyun_saved_config();
+    if (!empty($params['config']) && is_array($params['config'])) {
+        $config = array_merge($config, $params['config']);
+    }
+    $params['config'] = $config;
+    try {
+        $obj = new \sms\aliyunnew\AliyunApi($config);
+        if (!method_exists($obj, $method)) {
+            return ['ok' => false, 'error' => '阿里云 API 不支持方法：' . $method];
+        }
+        $res = $obj->$method($params);
+        if (is_array($res)) {
+            return $res;
+        }
+        return ['ok' => false, 'error' => '阿里云 API 返回格式异常'];
+    } catch (\Throwable $e) {
+        return ['ok' => false, 'error' => $e->getMessage()];
+    }
+}
+
+function fb_plugin_aliyun_signs($params = [])
+{
+    $config = fb_plugin_aliyun_saved_config();
+    $params['config'] = $config;
+    $res = fb_plugin_aliyun_call('listSigns', $params);
+    if (empty($res['ok'])) {
+        fb_json(400, $res['error'] ?? '查询阿里云签名失败');
+    }
+    fb_json(200, 'success', $res['data'] ?? [[], []]);
+}
+
+function fb_plugin_aliyun_templates($params = [])
+{
+    $config = fb_plugin_aliyun_saved_config();
+    $params['config'] = $config;
+    $res = fb_plugin_aliyun_call('queryAliyunTemplates', $params);
+    if (empty($res['ok'])) {
+        fb_json(400, $res['error'] ?? '查询阿里云模板失败');
+    }
+    fb_json(200, 'success', $res['data'] ?? []);
+}
+
+function fb_plugin_aliyun_saved_config()
+{
+    $row = fb_one('SELECT `config` FROM `idcsmart_plugin` WHERE `module`=? AND `name`=? LIMIT 1', ['sms', 'Aliyunnew']);
+    $config = [];
+    if ($row) {
+        $decoded = json_decode((string) ($row['config'] ?? ''), true);
+        if (is_array($decoded)) {
+            $config = $decoded;
+        }
+    }
+    return $config;
+}
+
+function fb_plugin_aliyun_import_templates($params = [])
+{
+    $config = fb_plugin_aliyun_saved_config();
+    $params['config'] = $config;
+    $res = fb_plugin_aliyun_call('queryAliyunTemplates', $params);
+    if (empty($res['ok'])) {
+        fb_json(400, $res['error'] ?? '查询阿里云模板失败');
+    }
+    $list = $res['data']['list'] ?? [];
+    $selected = fb_param($params, 'template_ids', []);
+    if (is_string($selected)) {
+        $selected = array_filter(array_map('trim', explode(',', $selected)));
+    }
+    if (!is_array($selected)) {
+        $selected = [];
+    }
+    $selected = array_map('strval', $selected);
+    $now = time();
+    $imported = 0;
+    $updated = 0;
+    foreach ($list as $item) {
+        $code = trim((string) ($item['template_id'] ?? ''));
+        if ($code === '') {
+            continue;
+        }
+        if ($selected && !in_array($code, $selected, true)) {
+            continue;
+        }
+        $title = trim((string) ($item['title'] ?? $code));
+        $content = (string) ($item['content'] ?? '');
+        $type = (int) ($item['type'] ?? 0) ? 1 : 0;
+        $status = (int) ($item['status'] ?? 1);
+        $typeNotice = $type === 1 ? '阿里云国际模板' : '阿里云模板';
+        $existing = fb_one('SELECT `id` FROM `idcsmart_sms_template` WHERE `sms_name`=? AND `template_id`=? LIMIT 1', ['Aliyunnew', $code]);
+        if ($existing) {
+            fb_update('idcsmart_sms_template', [
+                'type' => $type,
+                'title' => $title,
+                'content' => $content,
+                'status' => $status,
+                'notes' => $typeNotice,
+                'remark' => (string) ($item['reason'] ?? ''),
+                'update_time' => $now,
+            ], '`id`=?', [(int) $existing['id']]);
+            $updated++;
+            continue;
+        }
+        $existingTitle = fb_one('SELECT `id` FROM `idcsmart_sms_template` WHERE `sms_name`=? AND `title`=? LIMIT 1', ['Aliyunnew', $title]);
+        $data = [
+            'template_id' => $code,
+            'type' => $type,
+            'title' => $title,
+            'content' => $content,
+            'notes' => $typeNotice,
+            'status' => $status,
+            'sms_name' => 'Aliyunnew',
+            'error' => '',
+            'remark' => (string) ($item['reason'] ?? ''),
+            'notice_setting_name' => '',
+            'template_rule' => '',
+            'create_time' => $now,
+            'update_time' => $now,
+        ];
+        if ($existingTitle) {
+            unset($data['template_id'], $data['create_time'], $data['notice_setting_name']);
+            fb_update('idcsmart_sms_template', $data, '`id`=?', [(int) $existingTitle['id']]);
+            $updated++;
+        } else {
+            fb_insert('idcsmart_sms_template', $data);
+            $imported++;
+        }
+    }
+    fb_json(200, '模板导入完成', [
+        'imported' => $imported,
+        'updated' => $updated,
+        'total' => count($list),
+    ]);
+}
+
 function fb_plugin_save_config($module, $name, $params)
 {
     $module = (string) $module;
@@ -4989,6 +5141,7 @@ try {
             'theme' => 'Fubiyun',
             'version' => fb_theme_version(),
             'list' => [
+                ['id' => 15, 'title' => 'Fubiyun 主题 v1.2.1 正式发布：阿里云短信接口支持签名查询、模板查询与一键导入、发送记录查询', 'create_time' => strtotime('2026-12-30 00:30:00')],
                 ['id' => 14, 'title' => 'Fubiyun 主题 v1.2.0 正式发布：新增阿里云短信接口插件，支持新版 OpenAPI 签名与模板管理', 'create_time' => strtotime('2026-12-29 21:00:00')],
                 ['id' => 13, 'title' => 'Fubiyun 主题 v1.1.9 正式发布：独立控制台新增接口管理，支持实名认证接口与短信接口配置', 'create_time' => strtotime('2026-12-29 18:00:00')],
                 ['id' => 12, 'title' => 'Fubiyun 主题 v1.1.8 正式发布：修复 GitHub 连接失败，更新检测与下载支持镜像回退', 'create_time' => strtotime('2026-12-23 19:00:00')],
@@ -5292,6 +5445,17 @@ try {
     }
     if (preg_match('#^/product/(\d+)/(\d+)$#', $FB_PATH, $m) && $FB_METHOD === 'PUT') {
         fb_product_hidden((int) $m[1], (int) $m[2] ? 1 : 0);
+    }
+
+    /* ---- 阿里云短信辅助接口 ---- */
+    if ($FB_PATH === '/plugin/sms/Aliyunnew/signs' && $FB_METHOD === 'GET') {
+        fb_plugin_aliyun_signs($FB_PARAMS);
+    }
+    if ($FB_PATH === '/plugin/sms/Aliyunnew/templates' && $FB_METHOD === 'GET') {
+        fb_plugin_aliyun_templates($FB_PARAMS);
+    }
+    if ($FB_PATH === '/plugin/sms/Aliyunnew/import_templates' && $FB_METHOD === 'POST') {
+        fb_plugin_aliyun_import_templates($FB_PARAMS);
     }
 
     /* ---- 接口管理（实名认证 / 短信接口） ---- */

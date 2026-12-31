@@ -5104,7 +5104,7 @@ function fb_copy_theme_tree($src, $dst)
         throw new \RuntimeException('无法读取目录：' . $src);
     }
     foreach ($items as $item) {
-        if ($item === '.' || $item === '..') {
+        if ($item === '.' || $item === '..' || $item === '.gitkeep') {
             continue;
         }
         $from = $src . '/' . $item;
@@ -5112,12 +5112,47 @@ function fb_copy_theme_tree($src, $dst)
         if (is_dir($from)) {
             fb_copy_theme_tree($from, $to);
         } else {
-            if (!@copy($from, $to)) {
+            if (!fb_copy_theme_file($from, $to)) {
                 throw new \RuntimeException('写入文件失败：' . $to);
             }
-            @chmod($to, 0644);
         }
     }
+}
+
+function fb_copy_theme_file($from, $to)
+{
+    /*
+     * 安装包里的 .gitkeep 等占位文件可能由 root 创建且不可写，
+     * 直接 copy 覆盖会失败。先尝试覆盖，再尝试移除旧文件后重写。
+     */
+    if (is_file($to)) {
+        if (@copy($from, $to)) {
+            @chmod($to, 0644);
+            return true;
+        }
+        $content = @file_get_contents($from);
+        if ($content !== false) {
+            if (@file_put_contents($to, $content) !== false) {
+                @chmod($to, 0644);
+                return true;
+            }
+        }
+        if (@unlink($to) && @copy($from, $to)) {
+            @chmod($to, 0644);
+            return true;
+        }
+        return false;
+    }
+    if (@copy($from, $to)) {
+        @chmod($to, 0644);
+        return true;
+    }
+    $content = @file_get_contents($from);
+    if ($content !== false && @file_put_contents($to, $content) !== false) {
+        @chmod($to, 0644);
+        return true;
+    }
+    return false;
 }
 
 function fb_update_apply()
@@ -5218,6 +5253,7 @@ try {
             'theme' => 'Fubiyun',
             'version' => fb_theme_version(),
             'list' => [
+                ['id' => 17, 'title' => 'Fubiyun 主题 v1.2.3 正式发布：修复在线更新写入 .gitkeep 占位文件失败，移除安装包占位文件', 'create_time' => strtotime('2026-12-31 11:00:00')],
                 ['id' => 16, 'title' => 'Fubiyun 主题 v1.2.2 正式发布：新增身份证二要素实名认证接口插件，支持 VerifyIdcardv2 签名校验与自动重试', 'create_time' => strtotime('2026-12-31 10:00:00')],
                 ['id' => 15, 'title' => 'Fubiyun 主题 v1.2.1 正式发布：阿里云短信接口支持签名查询、模板查询与一键导入、发送记录查询', 'create_time' => strtotime('2026-12-30 00:30:00')],
                 ['id' => 14, 'title' => 'Fubiyun 主题 v1.2.0 正式发布：新增阿里云短信接口插件，支持新版 OpenAPI 签名与模板管理', 'create_time' => strtotime('2026-12-29 21:00:00')],

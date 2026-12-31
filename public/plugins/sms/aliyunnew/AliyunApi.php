@@ -308,6 +308,24 @@ class AliyunApi
                 $templateParam[(string) $key] = (string) $value;
             }
         }
+        // 阿里云要求 TemplateParam 的变量集合与模板内容严格一致：
+        // 去掉多余变量，并为模板中缺少的变量补默认值（尤其是后台“测试模板”只传 code 的场景）。
+        $expectedVars = $this->extractTemplateVariables((string) ($params['content'] ?? ''));
+        if (!empty($expectedVars)) {
+            $filtered = [];
+            $defaults = $this->defaultTemplateParamValues();
+            $isTest = !empty($params['test']);
+            foreach ($expectedVars as $var) {
+                if (array_key_exists($var, $templateParam)) {
+                    $filtered[$var] = $templateParam[$var];
+                } elseif ($isTest) {
+                    $filtered[$var] = $defaults[$var] ?? '测试';
+                } else {
+                    $filtered[$var] = $defaults[$var] ?? '';
+                }
+            }
+            $templateParam = $filtered;
+        }
         $payload = [
             'PhoneNumbers' => $this->normalizePhone($mobile, $isGlobal),
             'SignName'     => $sign,
@@ -516,6 +534,11 @@ class AliyunApi
         $host = $parts['host'] ?? preg_replace('#^https?://#i', '', rtrim($endpoint, '/'));
         $host = trim((string) $host, '/');
         $scheme = $parts['scheme'] ?? 'https';
+        $port = isset($parts['port']) ? (int) $parts['port'] : 0;
+        $hostHeader = $host;
+        if ($port > 0 && !(($scheme === 'https' && $port === 443) || ($scheme === 'http' && $port === 80))) {
+            $hostHeader = $host . ':' . $port;
+        }
         if ($host === '') {
             return ['ok' => false, 'error' => '阿里云接口地址无效'];
         }
@@ -533,16 +556,17 @@ class AliyunApi
             $query[(string) $key] = (string) $value;
         }
         $headers = [
-            'host'                   => $host,
+            'host'                   => $hostHeader,
             'x-acs-action'           => $action,
             'x-acs-version'          => $version,
             'x-acs-date'             => gmdate('Y-m-d\TH:i:s\Z'),
             'x-acs-signature-nonce'  => bin2hex(random_bytes(16)),
+            'x-acs-content-sha256'   => hash('sha256', ''),
         ];
-        $authorization = $this->buildAuthorization('GET', '/', $headers, $query, $accessKeyId, $accessKeySecret);
+        $authorization = $this->buildAuthorization('POST', '/', $headers, $query, $accessKeyId, $accessKeySecret);
         $headers['Authorization'] = $authorization;
         $queryString = $this->buildCanonicalQueryString($query);
-        $url = $scheme . '://' . $host . '/' . ($queryString !== '' ? '?' . $queryString : '');
+        $url = $scheme . '://' . $hostHeader . '/' . ($queryString !== '' ? '?' . $queryString : '');
         $headerLines = [];
         foreach ($headers as $key => $value) {
             $headerLines[] = $key . ': ' . $value;
@@ -550,6 +574,8 @@ class AliyunApi
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => '',
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT        => 30,
             CURLOPT_HTTPHEADER     => $headerLines,
@@ -657,6 +683,43 @@ class AliyunApi
         $content = preg_replace('/@var\([^)]*\)/', '', $content);
         $content = preg_replace('/\$\{[^}]*\}/', '', $content);
         return $content;
+    }
+
+    protected function extractTemplateVariables($content)
+    {
+        $content = (string) $content;
+        $vars = [];
+        if (preg_match_all('/\$\{(\w+)\}/', $content, $m)) {
+            $vars = array_merge($vars, $m[1]);
+        }
+        if (preg_match_all('/@var\((\w+)\)/i', $content, $m)) {
+            $vars = array_merge($vars, $m[1]);
+        }
+        return array_values(array_unique(array_filter($vars, function ($v) {
+            return $v !== '';
+        })));
+    }
+
+    protected function defaultTemplateParamValues()
+    {
+        return [
+            'code' => '123456',
+            'verify_code' => '123456',
+            'captcha' => '123456',
+            'account' => 'testuser',
+            'username' => 'testuser',
+            'system_website_name' => '伏笔云',
+            'product_name' => '测试产品',
+            'order_id' => '10001',
+            'order_amount' => '10.00',
+            'client_phone' => '13800138000',
+            'client_password' => '******',
+            'product_suspend_reason' => '到期',
+            'renewal_first' => '3',
+            'renewal_second' => '1',
+            'send_time' => date('Y-m-d H:i:s'),
+            'time' => date('Y-m-d H:i:s'),
+        ];
     }
 
     protected function inferTemplateType($title, $content)

@@ -3924,11 +3924,79 @@ function fb_plugin_format_row($row, $module)
     ];
 }
 
+function fb_plugin_bundled_names($module)
+{
+    $map = [
+        'certification' => ['Idcardverify'],
+        'sms'           => ['Aliyunnew'],
+    ];
+    $module = (string) $module;
+    return isset($map[$module]) ? $map[$module] : [];
+}
+
+function fb_plugin_ensure_bundled_row($module, $name)
+{
+    $module = (string) $module;
+    $name = (string) $name;
+    if (!in_array(strtolower($name), array_map('strtolower', fb_plugin_bundled_names($module)), true)) {
+        return null;
+    }
+    $row = fb_one('SELECT * FROM `idcsmart_plugin` WHERE `module`=? AND `name`=? LIMIT 1', [$module, $name]);
+    if ($row) {
+        return $row;
+    }
+    $dir = fb_plugin_resolve_dir($module, $name);
+    if ($dir === '') {
+        return null;
+    }
+    $info = fb_plugin_info_from_dir($module, $dir);
+    $config = [];
+    foreach (fb_plugin_config_schema($module, $name) as $key => $item) {
+        if (!is_array($item) || ($item['type'] ?? '') === 'display' || !empty($item['write_only'])) {
+            continue;
+        }
+        $config[$key] = $item['value'] ?? '';
+    }
+    if (empty($config) || empty($config['module_name'])) {
+        $config['module_name'] = (string) ($info['title'] ?: $name);
+    }
+    $now = time();
+    try {
+        $id = fb_insert('idcsmart_plugin', [
+            'status'          => 1,
+            'name'            => $name,
+            'title'           => (string) ($info['title'] ?: $name),
+            'url'             => '',
+            'author'          => (string) ($info['author'] ?: 'Fubiyun'),
+            'author_url'      => '',
+            'version'         => (string) ($info['version'] ?: '1.0.0'),
+            'description'     => (string) ($info['description'] ?? ''),
+            'config'          => json_encode($config, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'module'          => $module,
+            'order'           => 0,
+            'help_url'        => (string) ($info['help_url'] ?? ''),
+            'create_time'     => $now,
+            'update_time'     => $now,
+            'hook_order'      => 0,
+            'description_url' => (string) ($info['description_url'] ?? ''),
+        ]);
+    } catch (\Throwable $e) {
+        return null;
+    }
+    fb_clear_plugin_cache();
+    return $id ? fb_one('SELECT * FROM `idcsmart_plugin` WHERE `id`=? LIMIT 1', [$id]) : null;
+}
+
 function fb_plugin_list($module)
 {
     $module = (string) $module;
     if (!fb_plugin_module_valid($module)) {
         fb_json(400, '不支持的接口模块');
+    }
+    foreach (fb_plugin_bundled_names($module) as $bundledName) {
+        if (fb_plugin_resolve_dir($module, $bundledName) !== '') {
+            fb_plugin_ensure_bundled_row($module, $bundledName);
+        }
     }
     $rows = fb_all('SELECT * FROM `idcsmart_plugin` WHERE `module`=? ORDER BY `order` ASC, `id` ASC', [$module]);
     $list = [];
@@ -3961,6 +4029,9 @@ function fb_plugin_list($module)
 function fb_plugin_detail_data($module, $name)
 {
     $row = fb_one('SELECT * FROM `idcsmart_plugin` WHERE `module`=? AND `name`=? LIMIT 1', [$module, $name]);
+    if (!$row) {
+        $row = fb_plugin_ensure_bundled_row($module, $name);
+    }
     if (!$row) {
         return null;
     }
@@ -4195,6 +4266,9 @@ function fb_plugin_save_config($module, $name, $params)
     }
     $row = fb_one('SELECT * FROM `idcsmart_plugin` WHERE `module`=? AND `name`=? LIMIT 1', [$module, $name]);
     if (!$row) {
+        $row = fb_plugin_ensure_bundled_row($module, $name);
+    }
+    if (!$row) {
         fb_json(404, '接口插件不存在');
     }
     $incoming = fb_param($params, 'config', []);
@@ -4269,6 +4343,9 @@ function fb_plugin_set_status($module, $name, $status)
         fb_json(400, '不支持的接口模块');
     }
     $row = fb_one('SELECT * FROM `idcsmart_plugin` WHERE `module`=? AND `name`=? LIMIT 1', [$module, $name]);
+    if (!$row) {
+        $row = fb_plugin_ensure_bundled_row($module, $name);
+    }
     if (!$row) {
         fb_json(404, '接口插件不存在');
     }
@@ -5141,6 +5218,7 @@ try {
             'theme' => 'Fubiyun',
             'version' => fb_theme_version(),
             'list' => [
+                ['id' => 16, 'title' => 'Fubiyun 主题 v1.2.2 正式发布：新增身份证二要素实名认证接口插件，支持 VerifyIdcardv2 签名校验与自动重试', 'create_time' => strtotime('2026-12-31 10:00:00')],
                 ['id' => 15, 'title' => 'Fubiyun 主题 v1.2.1 正式发布：阿里云短信接口支持签名查询、模板查询与一键导入、发送记录查询', 'create_time' => strtotime('2026-12-30 00:30:00')],
                 ['id' => 14, 'title' => 'Fubiyun 主题 v1.2.0 正式发布：新增阿里云短信接口插件，支持新版 OpenAPI 签名与模板管理', 'create_time' => strtotime('2026-12-29 21:00:00')],
                 ['id' => 13, 'title' => 'Fubiyun 主题 v1.1.9 正式发布：独立控制台新增接口管理，支持实名认证接口与短信接口配置', 'create_time' => strtotime('2026-12-29 18:00:00')],
